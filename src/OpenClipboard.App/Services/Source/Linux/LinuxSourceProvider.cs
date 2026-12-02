@@ -6,6 +6,8 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using SkiaSharp;
+using Svg.Skia;
 
 namespace OpenClipboard.App.Services.Source.Linux;
 
@@ -34,10 +36,18 @@ internal sealed class LinuxSourceProvider : ISourceAppProvider
         var hasWayland = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"));
         var hasX11 = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DISPLAY"));
 
-        // Wayland-first sessions without usable X11: degrade gracefully (generic Wayland limitation).
-        if (string.Equals(sessionType, "wayland", StringComparison.OrdinalIgnoreCase) && !hasX11)
+        // Wayland sessions: the X11 window tree only contains XWayland clients,
+        // so native Wayland apps are invisible to xprop. Use AT-SPI instead,
+        // which exposes the focused/active application through the a11y bus.
+        if (string.Equals(sessionType, "wayland", StringComparison.OrdinalIgnoreCase) && hasWayland)
         {
-            return null;
+            var atspi = GetAtspiSource();
+            if (atspi is not null)
+            {
+                return atspi;
+            }
+
+            // Fall through to X11 for the few XWayland apps that may still be active.
         }
 
         // X11 path (including XWayland when DISPLAY is available).
@@ -46,9 +56,245 @@ internal sealed class LinuxSourceProvider : ISourceAppProvider
             return GetX11Source();
         }
 
-        // Unknown/Wayland-only fallback.
-        _ = hasWayland;
         return null;
+    }
+
+    // AT-SPI (a11y) exposes the active application even on Wayland, where xprop
+    // cannot see native Wayland windows. Requires toolkit accessibility enabled;
+    // we enable it via the a11y bus when possible (best effort).
+    private const string AtspiBusName = "org.a11y.atspi.Registry";
+    private const string AtspiRootPath = "/org/a11y/atspi/accessible/root";
+    private const string AtspiAccessible = "org.a11y.atspi.Accessible";
+    private const uint AtspiStateActive = 1u << 1;
+    private const int AtspiMaxDepth = 2;
+
+    // The a11y bus address is stable for the session; cache it to avoid a
+    // fresh gdbus subprocess on every clipboard capture.
+    private static string? _atspiBusAddress;
+    private static bool _atspiChecked;
+
+    private static SourceAppInfo? GetAtspiSource()
+    {
+        if (!_atspiChecked)
+        {
+            _atspiBusAddress = GetAtspiBusAddress();
+            if (!string.IsNullOrWhiteSpace(_atspiBusAddress))
+            {
+                EnableAccessibilityIfNeeded();
+            }
+            _atspiChecked = true;
+        }
+
+        var address = _atspiBusAddress;
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return null;
+        }
+
+        var apps = AtspiGetChildren(address, AtspiBusName, AtspiRootPath);
+        if (apps.Count == 0)
+        {
+            return null;
+        }
+
+        // Find the active object (depth-limited). Apps are probed in parallel
+        // because each probe spawns gdbus subprocesses and is I/O bound.
+        string? activeBus = null;
+        string? activePath = null;
+        var gate = new object();
+        System.Threading.Tasks.Parallel.ForEach(apps, app =>
+        {
+            lock (gate)
+            {
+                if (activeBus is not null) return;
+            }
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            if (AtspiFindActive(address, app.Bus, app.Path, 0, seen, out var foundBus, out var foundPath))
+            {
+                lock (gate)
+                {
+                    if (activeBus is null)
+                    {
+                        activeBus = foundBus;
+                        activePath = foundPath;
+                    }
+                }
+            }
+        });
+
+        string? activeAppName = null;
+        if (activeBus is not null)
+        {
+            var appRef = AtspiGetApplication(address, activeBus, activePath ?? AtspiRootPath);
+            if (appRef is not null)
+            {
+                activeAppName = AtspiGetName(address, appRef.Value.Bus, appRef.Value.Path);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(activeAppName) || IsSelf(activeAppName, null, null))
+        {
+            return null;
+        }
+
+        // Reuse the desktop-entry/Icon logic from the X11 path.
+        var desktop = FindDesktopEntry(activeAppName, null, NormalizeScalar(activeAppName), null);
+        var resolvedName = !string.IsNullOrWhiteSpace(desktop?.Name) ? desktop!.Name! : activeAppName;
+        var stableKey = FirstNonEmpty(desktop?.DesktopId, activeAppName, resolvedName) ?? resolvedName;
+        var appId = !string.IsNullOrWhiteSpace(desktop?.DesktopId)
+            ? desktop!.DesktopId!
+            : SourceIconCache.BuildStableId(stableKey);
+        var iconCacheKey = SourceIconCache.BuildStableId(stableKey);
+
+        string? iconPath = null;
+        if (desktop is not null && !string.IsNullOrWhiteSpace(desktop.Icon))
+        {
+            iconPath = TryResolveIconFromDesktop(iconCacheKey, desktop.Icon!);
+        }
+        if (iconPath is null)
+        {
+            iconPath = TryResolveIconByHints(iconCacheKey, activeAppName, NormalizeScalar(activeAppName));
+        }
+
+        return new SourceAppInfo(resolvedName, appId, iconPath);
+    }
+
+    private static string? GetAtspiBusAddress()
+    {
+        // at-spi-bus-launcher publishes the private bus address on the session bus.
+        var output = RunProcess("gdbus", 2000, "call", "--session",
+            "--dest", "org.a11y.Bus", "--object-path", "/org/a11y/bus",
+            "--method", "org.a11y.Bus.GetAddress");
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return null;
+        }
+
+        var m = Regex.Match(output, @"'([^']+)'");
+        return m.Success ? m.Groups[1].Value : null;
+    }
+
+    private static void EnableAccessibilityIfNeeded()
+    {
+        // Best effort: if a11y is off, no applications are registered on the bus.
+        _ = RunProcess("gdbus", 2000, "call", "--session",
+            "--dest", "org.a11y.Bus", "--object-path", "/org/a11y/bus",
+            "--method", "org.freedesktop.DBus.Properties.Set",
+            "org.a11y.Status", "IsEnabled", "<true>");
+    }
+
+    private static List<(string Bus, string Path)> AtspiGetChildren(string address, string bus, string path)
+    {
+        var result = new List<(string, string)>();
+        var output = RunProcess("gdbus", 3000, "call", "--address", address,
+            "--dest", bus, "--object-path", path,
+            "--method", $"{AtspiAccessible}.GetChildren");
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return result;
+        }
+
+        foreach (Match m in Regex.Matches(output, @"'(:[^']+)',\s*(?:objectpath\s*)?'([^']+)'"))
+        {
+            result.Add((m.Groups[1].Value, m.Groups[2].Value));
+        }
+        return result;
+    }
+
+    private static string? AtspiGetName(string address, string bus, string path)
+    {
+        var output = RunProcess("gdbus", 2000, "call", "--address", address,
+            "--dest", bus, "--object-path", path,
+            "--method", "org.freedesktop.DBus.Properties.Get",
+            AtspiAccessible, "Name");
+        return ExtractFirstQuoted(output);
+    }
+
+    private static uint[] AtspiGetState(string address, string bus, string path)
+    {
+        var output = RunProcess("gdbus", 2000, "call", "--address", address,
+            "--dest", bus, "--object-path", path,
+            "--method", $"{AtspiAccessible}.GetState");
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return Array.Empty<uint>();
+        }
+
+        var values = new List<uint>();
+        foreach (Match m in Regex.Matches(output, @"uint32\s+(\d+)"))
+        {
+            if (uint.TryParse(m.Groups[1].Value, out var value))
+            {
+                values.Add(value);
+            }
+        }
+        return values.ToArray();
+    }
+
+    private static bool AtspiFindActive(string address, string bus, string path,
+        int depth, HashSet<string> seen, out string? foundBus, out string? foundPath)
+    {
+        foundBus = null;
+        foundPath = null;
+        if (depth > AtspiMaxDepth)
+        {
+            return false;
+        }
+
+        var key = bus + "|" + path;
+        if (!seen.Add(key))
+        {
+            return false;
+        }
+
+        var state = AtspiGetState(address, bus, path);
+        if (state.Length > 0 && (state[0] & AtspiStateActive) != 0)
+        {
+            // Ignore the generic desktop/root node; a real window is a child.
+            if (!string.Equals(path, AtspiRootPath, StringComparison.Ordinal))
+            {
+                foundBus = bus;
+                foundPath = path;
+                return true;
+            }
+        }
+
+        foreach (var child in AtspiGetChildren(address, bus, path))
+        {
+            if (AtspiFindActive(address, child.Bus, child.Path, depth + 1, seen, out foundBus, out foundPath))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static (string Bus, string Path)? AtspiGetApplication(string address, string bus, string path)
+    {
+        var output = RunProcess("gdbus", 2000, "call", "--address", address,
+            "--dest", bus, "--object-path", path,
+            "--method", $"{AtspiAccessible}.GetApplication");
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return null;
+        }
+
+        var m = Regex.Match(output, @"'(:[^']+)',\s*(?:objectpath\s*)?'([^']+)'");
+        return m.Success ? (m.Groups[1].Value, m.Groups[2].Value) : null;
+    }
+
+    private static string? ExtractFirstQuoted(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var m = Regex.Match(text, @"'([^']*)'");
+        var value = m.Success ? m.Groups[1].Value : null;
+        return NormalizeScalar(value);
     }
 
     private static SourceAppInfo? GetX11Source()
@@ -412,24 +658,69 @@ internal sealed class LinuxSourceProvider : ISourceAppProvider
                 return null;
             }
 
-            // Prefer PNG directly; skip SVG conversion in first pass.
-            if (source.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+            SourceIconCache.EnsureIconsDirectory();
+            var dest = SourceIconCache.GetIconPath(cacheKey);
+            if (File.Exists(dest))
             {
-                SourceIconCache.EnsureIconsDirectory();
-                var dest = SourceIconCache.GetIconPath(cacheKey);
-                if (!File.Exists(dest))
-                {
-                    File.Copy(source, dest, overwrite: false);
-                }
                 return dest;
             }
 
-            // For non-png (e.g. xpm/svg), try to use it only if Avalonia can load; safer to skip here.
+            if (source.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+            {
+                File.Copy(source, dest, overwrite: false);
+                return dest;
+            }
+
+            // Many freedesktop icons (e.g. org.gnome.Nautilus) are SVG-only.
+            // Rasterize them into the PNG cache because Avalonia's Bitmap cannot
+            // load SVG and the cache/DB only store a PNG file path.
+            if (source.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)
+                && TryRasterizeSvg(source, dest))
+            {
+                return dest;
+            }
+
             return null;
         }
         catch
         {
             return null;
+        }
+    }
+
+    private static bool TryRasterizeSvg(string source, string dest)
+    {
+        try
+        {
+            using var svg = new SKSvg();
+            var picture = svg.Load(source);
+            if (picture is null)
+            {
+                return false;
+            }
+
+            var bounds = picture.CullRect;
+            if (bounds.Width <= 0 || bounds.Height <= 0)
+            {
+                return false;
+            }
+
+            const int size = 64;
+            var scale = Math.Min(size / bounds.Width, size / bounds.Height);
+            using var bitmap = new SKBitmap(size, size, SKColorType.Rgba8888, SKAlphaType.Premul);
+            using var canvas = new SKCanvas(bitmap);
+            canvas.Clear(SKColors.Transparent);
+            canvas.Scale(scale, scale);
+            canvas.DrawPicture(picture);
+
+            using var image = SKImage.FromBitmap(bitmap);
+            using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(dest, data.ToArray());
+            return true;
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -468,6 +759,8 @@ internal sealed class LinuxSourceProvider : ISourceAppProvider
                 {
                     var png = Path.Combine(dir, name + ".png");
                     if (File.Exists(png)) return png;
+                    var svg = Path.Combine(dir, name + ".svg");
+                    if (File.Exists(svg)) return svg;
                 }
 
                 // Common hicolor layout scans (limited depth/targets for performance)
@@ -483,6 +776,8 @@ internal sealed class LinuxSourceProvider : ISourceAppProvider
                             {
                                 var candidate = Path.Combine(hicolor, size, sub, name + ".png");
                                 if (File.Exists(candidate)) return candidate;
+                                var svgCandidate = Path.Combine(hicolor, size, sub, name + ".svg");
+                                if (File.Exists(svgCandidate)) return svgCandidate;
                             }
                         }
                     }
@@ -490,12 +785,15 @@ internal sealed class LinuxSourceProvider : ISourceAppProvider
                     // Last resort: shallow scan for matching png filename
                     try
                     {
-                        foreach (var file in Directory.EnumerateFiles(hicolor, iconName + ".png", SearchOption.AllDirectories))
+                        foreach (var extension in new[] { ".png", ".svg" })
                         {
-                            if (file.Contains(Path.Combine("apps", iconName + ".png"), StringComparison.OrdinalIgnoreCase)
-                                || file.EndsWith(Path.DirectorySeparatorChar + iconName + ".png", StringComparison.OrdinalIgnoreCase))
+                            foreach (var file in Directory.EnumerateFiles(hicolor, iconName + extension, SearchOption.AllDirectories))
                             {
-                                return file;
+                                if (file.Contains(Path.Combine("apps", iconName + extension), StringComparison.OrdinalIgnoreCase)
+                                    || file.EndsWith(Path.DirectorySeparatorChar + iconName + extension, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    return file;
+                                }
                             }
                         }
                     }
