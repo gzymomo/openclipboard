@@ -56,6 +56,10 @@
   <sys:String x:Key="SettingWindow_General_RecordCount_Slider_3_Text">3日</sys:String>
   <sys:String x:Key="SettingWindow_General_RecordCount_Slider_15_Text">15日</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed">ホイール速度</sys:String>
+  <sys:String x:Key="SettingWindow_General_ThemeMode">テーマ</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_System">システム</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_Light">ライト</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_Dark">ダーク</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Low">遅い</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">普通</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">速い</sys:String>

@@ -704,6 +704,7 @@ public partial class MainWindow : Window
         try
         {
             _localization.SetLanguage(_preferences.Language);
+            (Avalonia.Application.Current as App)?.ApplyTheme();
             ApplyLocalization();
             ApplyGlassOpacity();
             await _store.PruneExpiredAsync(_preferences.HistoryMode);

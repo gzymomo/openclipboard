@@ -56,6 +56,10 @@
   <sys:String x:Key="SettingWindow_General_RecordCount_Slider_3_Text">3 ngày</sys:String>
   <sys:String x:Key="SettingWindow_General_RecordCount_Slider_15_Text">15 ngày</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed">Tốc độ con lăn</sys:String>
+  <sys:String x:Key="SettingWindow_General_ThemeMode">Chủ đề</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_System">Theo hệ thống</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_Light">Sáng</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_Dark">Tối</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Low">Chậm</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">Vừa</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">Nhanh</sys:String>

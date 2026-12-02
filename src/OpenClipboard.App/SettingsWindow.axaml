@@ -34,7 +34,7 @@
             <ThemeVariantScope RequestedThemeVariant="Dark">
               <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Margin="4,2,4,2">
-                <Grid ColumnDefinitions="160,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="14">
+                <Grid ColumnDefinitions="160,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="14">
                   <TextBlock Grid.Row="0" Grid.Column="0" x:Name="AutoRunLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
                   <CheckBox Grid.Row="0" Grid.Column="1" x:Name="AutoRunCheckBox" VerticalAlignment="Center" Click="AutoRunCheckBox_OnClick" />
 
@@ -79,6 +79,9 @@
                       <TextBlock Grid.Column="1" x:Name="ScrollWheelSpeedValueText" FontSize="11" MinWidth="34" TextAlignment="Right" VerticalAlignment="Center" />
                     </Grid>
                   </StackPanel>
+
+                  <TextBlock Grid.Row="7" Grid.Column="0" x:Name="ThemeModeLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <ComboBox Grid.Row="7" Grid.Column="1" x:Name="ThemeModeBox" HorizontalAlignment="Stretch" ItemsSource="{Binding ThemeOptions}" /> 
                 </Grid>
               </StackPanel>
               </ScrollViewer>

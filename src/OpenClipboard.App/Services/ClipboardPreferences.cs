@@ -6,6 +6,13 @@ using Clipboard.Data.Enums;
 
 namespace OpenClipboard.App.Services;
 
+public enum AppThemeMode
+{
+    System,
+    Light,
+    Dark
+}
+
 public sealed class ClipboardPreferences
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
@@ -22,6 +29,10 @@ public sealed class ClipboardPreferences
     public int GlassOpacity { get; set; } = 50;
 
     public int ScrollWheelSpeed { get; set; } = 40;
+
+    // System follows the OS setting; Light/Dark override it. Defaults to System
+    // so existing users keep the previous behaviour.
+    public AppThemeMode ThemeMode { get; set; } = AppThemeMode.System;
 
     public ClipboardPreferences()
     {
@@ -44,6 +55,8 @@ public sealed class ClipboardPreferences
                 if (root.TryGetProperty("HistoryMode", out var historyMode)) HistoryMode = ParseHistoryMode(historyMode);
                 if (root.TryGetProperty("GlassOpacity", out var glassOpacity) && glassOpacity.TryGetInt32(out var opacity)) GlassOpacity = Math.Clamp(opacity, 0, 100);
                 if (root.TryGetProperty("ScrollWheelSpeed", out var scrollSpeed) && scrollSpeed.TryGetInt32(out var speed)) ScrollWheelSpeed = NormalizeScrollWheelSpeed(speed);
+                if (root.TryGetProperty("ThemeMode", out var themeMode) && themeMode.TryGetInt32(out var themeValue))
+                    ThemeMode = ParseThemeMode(themeValue);
             }
             catch
             {
@@ -59,7 +72,7 @@ public sealed class ClipboardPreferences
     public void Save()
     {
         var temporaryPath = _path + ".tmp";
-        var data = new ClipboardPreferencesData(Language, ActivationHotkey, QuickCopyHotkey, HistoryMode, GlassOpacity, ScrollWheelSpeed);
+        var data = new ClipboardPreferencesData(Language, ActivationHotkey, QuickCopyHotkey, HistoryMode, GlassOpacity, ScrollWheelSpeed, ThemeMode);
         File.WriteAllText(temporaryPath, JsonSerializer.Serialize(data, JsonOptions));
         File.Move(temporaryPath, _path, overwrite: true);
     }
@@ -160,11 +173,19 @@ public sealed class ClipboardPreferences
         return HistoryMode._30;
     }
 
+    private static AppThemeMode ParseThemeMode(int value) => value switch
+    {
+        1 => AppThemeMode.Light,
+        2 => AppThemeMode.Dark,
+        _ => AppThemeMode.System
+    };
+
     private sealed record ClipboardPreferencesData(
         string Language,
         string ActivationHotkey,
         string QuickCopyHotkey,
         HistoryMode HistoryMode,
         int GlassOpacity = 50,
-        int ScrollWheelSpeed = 40);
+        int ScrollWheelSpeed = 40,
+        AppThemeMode ThemeMode = AppThemeMode.System);
 }

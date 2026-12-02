@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using OpenClipboard.App.Services;
 using System;
 using System.Reflection;
@@ -32,6 +33,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             Preferences = new ClipboardPreferences();
+            ApplyTheme();
             Localization = new LocalizationService(Preferences.Language);
             var window = new MainWindow(Preferences, Localization);
             desktop.MainWindow = window;
@@ -69,6 +71,16 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    public void ApplyTheme()
+    {
+        RequestedThemeVariant = Preferences.ThemeMode switch
+        {
+            AppThemeMode.Light => ThemeVariant.Light,
+            AppThemeMode.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default
+        };
     }
 
     public void ApplyLocalization()
