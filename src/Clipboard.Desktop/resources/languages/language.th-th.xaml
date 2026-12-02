@@ -56,6 +56,10 @@
   <sys:String x:Key="SettingWindow_General_RecordCount_Slider_3_Text">3 วัน</sys:String>
   <sys:String x:Key="SettingWindow_General_RecordCount_Slider_15_Text">15 วัน</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed">ความเร็วล้อเลื่อน</sys:String>
+  <sys:String x:Key="SettingWindow_General_ThemeMode">ธีม</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_System">ตามระบบ</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_Light">สว่าง</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_Dark">มืด</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Low">ช้า</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">ปานกลาง</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">เร็ว</sys:String>

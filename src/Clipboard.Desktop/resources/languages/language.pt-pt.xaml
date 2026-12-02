@@ -56,6 +56,10 @@
   <sys:String x:Key="SettingWindow_General_RecordCount_Slider_3_Text">3 dias</sys:String>
   <sys:String x:Key="SettingWindow_General_RecordCount_Slider_15_Text">15 dias</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed">Velocidade da roda</sys:String>
+  <sys:String x:Key="SettingWindow_General_ThemeMode">Tema</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_System">Sistema</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_Light">Claro</sys:String>
+  <sys:String x:Key="SettingWindow_Theme_Dark">Escuro</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Low">Lenta</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">Média</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">Rápida</sys:String>

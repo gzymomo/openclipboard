@@ -28,6 +28,13 @@ public partial class SettingsWindow : Window
 
     public IReadOnlyList<LanguageOption> Languages => _localization.Languages;
 
+    public IReadOnlyList<string> ThemeOptions => new[]
+    {
+        _localization.Get("SettingWindow_Theme_System"),
+        _localization.Get("SettingWindow_Theme_Light"),
+        _localization.Get("SettingWindow_Theme_Dark")
+    };
+
     public SettingsWindow() : this(
         new ClipboardPreferences(),
         new LocalizationService("en-US"),
@@ -73,6 +80,7 @@ public partial class SettingsWindow : Window
         HistoryModeSlider.Value = (int)preferences.HistoryMode;
         GlassOpacitySlider.Value = preferences.GlassOpacity;
         ScrollWheelSpeedSlider.Value = ScrollSpeedToSlider(preferences.ScrollWheelSpeed);
+        ThemeModeBox.SelectedIndex = (int)preferences.ThemeMode;
         ApplyGlassOpacity();
         UpdateHistoryModeText();
         UpdateGlassOpacityText();
@@ -85,6 +93,9 @@ public partial class SettingsWindow : Window
         {
             _localization.SetLanguage(language.Code);
             RefreshLabels();
+            var selectedIndex = ThemeModeBox.SelectedIndex;
+            ThemeModeBox.ItemsSource = ThemeOptions;
+            ThemeModeBox.SelectedIndex = selectedIndex;
         }
     }
 
@@ -100,6 +111,7 @@ public partial class SettingsWindow : Window
         HistoryModeLabel.Text = _localization.Get("SettingWindow_General_RecordCount");
         GlassOpacityLabel.Text = _localization.Get("SettingWindow_General_GlassOpacity");
         ScrollWheelSpeedLabel.Text = _localization.Get("SettingWindow_General_ScrollWheelSpeed");
+        ThemeModeLabel.Text = _localization.Get("SettingWindow_General_ThemeMode");
         HotkeyHelpText.Text = _localization.Get("CrossPlatform_Hotkey_Help");
         ClearHistoryButton.Content = _localization.Get("SettingWindow_General_ClearHistory");
         CancelButton.Content = _localization.Get("ConfirmWindow_Cancel");
@@ -311,6 +323,7 @@ public partial class SettingsWindow : Window
             _preferences.HistoryMode = historyMode;
             _preferences.GlassOpacity = (int)GlassOpacitySlider.Value;
             _preferences.ScrollWheelSpeed = SliderToScrollSpeed((int)Math.Round(ScrollWheelSpeedSlider.Value));
+            _preferences.ThemeMode = (AppThemeMode)Math.Clamp(ThemeModeBox.SelectedIndex, 0, 2);
             _preferences.Save();
             Saved = true;
             _onClosed(true);
