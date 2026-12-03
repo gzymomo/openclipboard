@@ -70,7 +70,7 @@ public partial class SettingsWindow : Window
         {
             _autoRunEnabled = false;
             AutoRunCheckBox.IsChecked = false;
-            HotkeyStatusText.Text = $"Launch-at-login status unavailable: {exception.Message}";
+            HotkeyStatusText.Text = $"{_localization.Get("Status_StartupUnavailable")}: {exception.Message}";
         }
         LanguageBox.SelectedItem = Languages.FirstOrDefault(language => language.Code == preferences.Language);
         ActivationHotkeyBox.Text = ActivationHotkey;
@@ -136,7 +136,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception exception)
         {
-            HotkeyStatusText.Text = $"Could not update launch-at-login setting: {exception.Message}";
+            HotkeyStatusText.Text = $"{_localization.Get("Status_StartupFailed")}: {exception.Message}";
             AutoRunCheckBox.IsChecked = _autoRunEnabled;
         }
     }
@@ -301,7 +301,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception exception)
         {
-            HotkeyStatusText.Text = $"Could not clear history: {exception.Message}";
+            HotkeyStatusText.Text = $"{_localization.Get("Status_ClearFailed")}: {exception.Message}";
         }
     }
 

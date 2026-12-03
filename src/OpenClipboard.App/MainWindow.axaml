@@ -36,6 +36,7 @@
                   Click="Latest_OnClick" />
           <Button x:Name="HistoryFilterButton" CornerRadius="8" Click="HistoryFilter_OnClick" />
           <Button x:Name="FavoritesFilterButton" CornerRadius="8" Click="FavoritesFilter_OnClick" />
+          <Button x:Name="SequenceButton" CornerRadius="8" Click="SequenceButton_OnClick" />
         </StackPanel>
 
         <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -132,6 +133,7 @@
             <ListBox.ContextMenu>
               <ContextMenu>
                 <MenuItem x:Name="CopyMenuItem" Click="Copy_OnClick" />
+                <MenuItem x:Name="PasteInOrderMenuItem" Click="PasteInOrder_OnClick" />
                 <MenuItem x:Name="FavoriteMenuItem" Click="Favorite_OnClick" />
                 <MenuItem x:Name="DeleteMenuItem" Click="Delete_OnClick" />
               </ContextMenu>

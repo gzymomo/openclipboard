@@ -19,6 +19,26 @@ public sealed class GlobalHotkeyService : IDisposable
 
     public event Action<string>? ErrorOccurred;
 
+    /// <summary>
+    /// Raised when the user presses a plain Ctrl/Cmd+V. Used to advance an active paste
+    /// sequence after the target application has pasted the current clipboard content.
+    /// </summary>
+    public event Action? PasteKeyObserved;
+
+    /// <summary>
+    /// Raised when the user presses a plain Ctrl/Cmd+C. Used so a recording sequence
+    /// can distinguish a real repeated copy from the clipboard poller re-reading the
+    /// same unchanged content.
+    /// </summary>
+    public event Action? CopyKeyObserved;
+
+    /// <summary>Translation callback supplied by the app so hotkey errors are localized.</summary>
+    public static Func<string, string>? Translate { get; set; }
+
+    private static string T(string key) => Translate?.Invoke(key) ?? key;
+
+    private static string Format(string key, string argument) => T(key).Replace("{0}", argument, StringComparison.Ordinal);
+
     public void Start(string activationHotkey, string quickCopyHotkey, Action activate, Action quickCopy)
     {
         HotkeyBinding activation;
@@ -46,7 +66,7 @@ public sealed class GlobalHotkeyService : IDisposable
         }
         if (quickCopyBinding is not null && activation == quickCopyBinding.Value)
         {
-            ErrorOccurred?.Invoke("The activation and quick-copy shortcuts must be different.");
+            ErrorOccurred?.Invoke(T("Hotkey_Duplicate"));
             quickCopyBinding = null;
         }
 
@@ -61,7 +81,7 @@ public sealed class GlobalHotkeyService : IDisposable
         // the hook looks started but never receives any key event.
         if (OperatingSystem.IsMacOS() && !MacAccessibility.IsTrusted(prompt: true))
         {
-            ErrorOccurred?.Invoke("Global hotkeys need Accessibility permission. Allow OpenClipboard in the system dialog, or enable it under System Settings → Privacy & Security → Accessibility. Hotkeys start automatically once granted.");
+            ErrorOccurred?.Invoke(T("Hotkey_AccessibilityNeeded"));
             WatchForAccessibilityPermission(activation, quickCopyBinding, activate, quickCopy);
             return;
         }
@@ -82,6 +102,14 @@ public sealed class GlobalHotkeyService : IDisposable
                     else if (quickCopyBinding?.Matches(args.Data.KeyCode, args.RawEvent.Mask) == true)
                     {
                         InvokeDebounced(quickCopy);
+                    }
+                    else if (!args.IsEventSimulated && HotkeyBinding.IsPlainPaste(args.Data.KeyCode, args.RawEvent.Mask))
+                    {
+                        PasteKeyObserved?.Invoke();
+                    }
+                    else if (!args.IsEventSimulated && HotkeyBinding.IsPlainCopy(args.Data.KeyCode, args.RawEvent.Mask))
+                    {
+                        CopyKeyObserved?.Invoke();
                     }
                 }
                 catch (Exception exception)
@@ -200,7 +228,7 @@ public sealed class GlobalHotkeyService : IDisposable
             // Only report unexpected stops for the active hook. Disposing/restarting a hook stops it intentionally.
             if (generation == _generation && ReferenceEquals(_hook, hook))
             {
-                ErrorOccurred?.Invoke("Global hotkey listener stopped.");
+                ErrorOccurred?.Invoke(T("Hotkey_ListenerStopped"));
             }
         }
         catch (Exception exception)
@@ -315,6 +343,16 @@ public sealed class GlobalHotkeyService : IDisposable
             return key == Key && Normalize(modifiers) == Modifiers;
         }
 
+        public static bool IsPlainPaste(KeyCode key, EventMask modifiers)
+        {
+            return key == KeyCode.VcV && Normalize(modifiers) is ModifierKeys.Ctrl or ModifierKeys.Meta;
+        }
+
+        public static bool IsPlainCopy(KeyCode key, EventMask modifiers)
+        {
+            return key == KeyCode.VcC && Normalize(modifiers) is ModifierKeys.Ctrl or ModifierKeys.Meta;
+        }
+
         private static ModifierKeys Normalize(EventMask modifiers)
         {
             var normalized = ModifierKeys.None;
@@ -363,7 +401,7 @@ public sealed class GlobalHotkeyService : IDisposable
             var parts = shortcut.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             if (parts.Length == 0)
             {
-                throw new ArgumentException("A keyboard shortcut is required.", nameof(shortcut));
+                throw new ArgumentException(T("Hotkey_Required"), nameof(shortcut));
             }
 
             var modifiers = ModifierKeys.None;
@@ -375,7 +413,7 @@ public sealed class GlobalHotkeyService : IDisposable
                     "SHIFT" => ModifierKeys.Shift,
                     "ALT" or "OPTION" => ModifierKeys.Alt,
                     "META" or "WIN" or "CMD" or "COMMAND" => ModifierKeys.Meta,
-                    _ => throw new ArgumentException($"Unsupported shortcut modifier '{parts[index]}'.", nameof(shortcut))
+                    _ => throw new ArgumentException(Format("Hotkey_UnsupportedModifier", parts[index]), nameof(shortcut))
                 };
             }
 
@@ -384,7 +422,7 @@ public sealed class GlobalHotkeyService : IDisposable
                     or KeyCode.VcLeftControl or KeyCode.VcRightControl or KeyCode.VcLeftAlt
                     or KeyCode.VcRightAlt or KeyCode.VcLeftMeta or KeyCode.VcRightMeta)
             {
-                throw new ArgumentException($"Unsupported shortcut key '{parts[^1]}'.", nameof(shortcut));
+                throw new ArgumentException(Format("Hotkey_UnsupportedKey", parts[^1]), nameof(shortcut));
             }
 
             return new HotkeyBinding(key, modifiers);

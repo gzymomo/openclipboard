@@ -28,6 +28,10 @@ public partial class MainWindow : Window
     private readonly ClipboardStore _store = new();
     private readonly StartupManager _startupManager = new();
     private readonly GlobalHotkeyService _globalHotkey = new();
+    private readonly PasteSequenceService _pasteSequence = new();
+    private bool _pasteAdvancePending;
+    private int _copyObserved;
+    private const int PasteAdvanceDelayMs = 120;
     private readonly ISourceAppProvider _sourceAppProvider = new SourceAppProvider();
     private readonly ClipboardPreferences _preferences;
     private readonly LocalizationService _localization;
@@ -84,6 +88,7 @@ public partial class MainWindow : Window
     {
         _preferences = preferences;
         _localization = localization;
+        GlobalHotkeyService.Translate = key => _localization.Get(key);
         InitializeComponent();
         Title = $"OpenClipboard {App.DisplayVersion}";
         DataContext = this;
@@ -134,7 +139,10 @@ public partial class MainWindow : Window
         };
         Closing += MainWindow_Closing;
         _globalHotkey.ErrorOccurred += message => Dispatcher.UIThread.Post(() =>
-            StatusText.Text = $"Global hotkey unavailable: {message}");
+            StatusText.Text = FormatStatus("Status_HotkeyUnavailable", message));
+        _globalHotkey.PasteKeyObserved += OnPasteKeyObserved;
+        _globalHotkey.CopyKeyObserved += OnCopyKeyObserved;
+        _pasteSequence.StateChanged += UpdateSequenceButton;
         UpdateStartupButton();
 
         // Ensure history loading and global hotkeys are started even if the window is never shown
@@ -176,7 +184,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             _initialized = false;
-            StatusText.Text = $"Could not open clipboard history: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_OpenHistoryFailed", exception.Message);
         }
     }
 
@@ -206,8 +214,14 @@ public partial class MainWindow : Window
             }
 
             var item = await CaptureClipboardItemAsync(data);
+            // The poller re-reads unchanged content every 750ms. Only a real Ctrl/Cmd+C
+            // makes a repeated copy legal while recording; otherwise normal dedupe applies.
+            var copyObserved = Interlocked.Exchange(ref _copyObserved, 0) == 1;
+            var allowDuplicate = _pasteSequence.IsRecording && copyObserved;
             if (item is null || item.Data.Length == 0
-                || (item.DataType == _lastClipboardType && string.Equals(item.Data, _lastClipboardData, StringComparison.Ordinal)))
+                || (!allowDuplicate
+                    && item.DataType == _lastClipboardType
+                    && string.Equals(item.Data, _lastClipboardData, StringComparison.Ordinal)))
             {
                 return;
             }
@@ -228,7 +242,12 @@ public partial class MainWindow : Window
             await _store.AddAsync(item);
             _lastClipboardType = item.DataType;
             _lastClipboardData = item.Data;
+            _pasteSequence.OnItemCaptured(item.Id);
             var localized = LocalizeItem(item);
+            if (_pasteSequence.IsRecording)
+            {
+                SelectHistoryItem(localized);
+            }
             if (MatchesCurrentFilter(localized))
             {
                 History.Insert(0, localized);
@@ -236,11 +255,11 @@ public partial class MainWindow : Window
                 EmptyHistoryText.IsVisible = VisibleHistory.Count == 0;
                 QueueBitmapHydration(new[] { localized });
             }
-            StatusText.Text = $"Saved {item.DataType.ToString().ToLowerInvariant()} clipboard content.";
+            StatusText.Text = FormatStatus("Status_Saved", _localization.Get($"ClipboardDataType_{item.DataType}"));
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not update clipboard history: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_UpdateHistoryFailed", exception.Message);
         }
         finally
         {
@@ -286,6 +305,7 @@ public partial class MainWindow : Window
     {
         var selected = HistoryList.SelectedItems?.Cast<ClipboardHistoryItem>().ToArray() ?? Array.Empty<ClipboardHistoryItem>();
         CopyMenuItem.IsEnabled = selected.Length > 0;
+        PasteInOrderMenuItem.IsEnabled = selected.Length > 0;
         FavoriteMenuItem.IsEnabled = selected.Length > 0;
         DeleteMenuItem.IsEnabled = selected.Length > 0;
         FavoriteMenuItem.Header = _localization.Get(selected.Length > 0 && selected.All(item => item.IsFavorite)
@@ -337,8 +357,217 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not copy clipboard content: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_CopyFailed", exception.Message);
         }
+    }
+
+    private async void SequenceButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        switch (_pasteSequence.State)
+        {
+            case PasteSequenceState.Idle:
+                Interlocked.Exchange(ref _copyObserved, 0);
+                _pasteSequence.StartRecording();
+                StatusText.Text = _localization.Get("Sequence_RecordingHint");
+                Hide();
+                break;
+            case PasteSequenceState.Recording:
+                _pasteSequence.FinishRecording();
+                SyncQueueSelection();
+                if (!_pasteSequence.IsActive)
+                {
+                    StatusText.Text = _localization.Get("Sequence_Empty");
+                    break;
+                }
+
+                await PrimeSequenceClipboardAsync();
+                ShowCopySuccessOverlay(_localization.Get("Sequence_ReadyHint"));
+                Hide();
+                break;
+            case PasteSequenceState.Active:
+                var queuedIds = _pasteSequence.Ids.ToArray();
+                _pasteSequence.Cancel();
+                ClearQueueSelection(queuedIds);
+                StatusText.Text = _localization.Get("Sequence_Cancelled");
+                break;
+        }
+    }
+
+    private async void PasteInOrder_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var selected = HistoryList.SelectedItems?.Cast<ClipboardHistoryItem>().ToArray() ?? Array.Empty<ClipboardHistoryItem>();
+        if (selected.Length == 0 && HistoryList.SelectedItem is ClipboardHistoryItem single)
+        {
+            selected = new[] { single };
+        }
+
+        if (selected.Length == 0)
+        {
+            return;
+        }
+
+        _pasteSequence.StartFromItems(selected);
+        SyncQueueSelection();
+        if (!_pasteSequence.IsActive || !await PrimeSequenceClipboardAsync())
+        {
+            return;
+        }
+
+        ShowCopySuccessOverlay(_localization.Get("Sequence_ReadyHint"));
+        Hide();
+    }
+
+    private async Task<bool> PrimeSequenceClipboardAsync()
+    {
+        var id = _pasteSequence.CurrentId;
+        if (id is null)
+        {
+            return false;
+        }
+
+        var item = History.FirstOrDefault(entry => entry.Id == id);
+        if (item is null)
+        {
+            var queuedIds = _pasteSequence.Ids.ToArray();
+            _pasteSequence.Cancel();
+            ClearQueueSelection(queuedIds);
+            StatusText.Text = _localization.Get("Sequence_Unavailable");
+            return false;
+        }
+
+        return await CopyItemAsync(item);
+    }
+
+    private void OnCopyKeyObserved()
+    {
+        Interlocked.Exchange(ref _copyObserved, 1);
+    }
+
+    private void OnPasteKeyObserved()
+    {
+        if (_pasteAdvancePending)
+        {
+            return;
+        }
+
+        _pasteAdvancePending = true;
+        _ = AdvanceSequenceClipboardAsync();
+    }
+
+    private async Task AdvanceSequenceClipboardAsync()
+    {
+        try
+        {
+            await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (IsActive || !_pasteSequence.IsActive)
+                {
+                    return;
+                }
+
+                // Give the target application time to read the current clipboard
+                // content before replacing it with the next queue entry.
+                await Task.Delay(PasteAdvanceDelayMs);
+
+                var step = _pasteSequence.Advance();
+                if (step != PasteSequenceStep.Noop)
+                {
+                    RemoveQueueSelection(_pasteSequence.LastTakenId);
+                }
+
+                if (step == PasteSequenceStep.Completed)
+                {
+                    StatusText.Text = _localization.Get("Sequence_Completed");
+                    ShowCopySuccessOverlay(_localization.Get("Sequence_Completed"));
+                    return;
+                }
+
+                if (step == PasteSequenceStep.Advanced)
+                {
+                    await PrimeSequenceClipboardAsync();
+                }
+            });
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"{_localization.Get("Sequence_AdvanceFailed")}: {exception.Message}";
+        }
+        finally
+        {
+            _pasteAdvancePending = false;
+        }
+    }
+
+    private void SyncQueueSelection()
+    {
+        var selected = HistoryList.SelectedItems;
+        if (selected is null)
+        {
+            return;
+        }
+
+        foreach (var id in _pasteSequence.Ids.ToArray())
+        {
+            var item = VisibleHistory.FirstOrDefault(entry => entry.Id == id);
+            if (item is not null && !selected.Contains(item))
+            {
+                selected.Add(item);
+            }
+        }
+    }
+
+    private void SelectHistoryItem(ClipboardHistoryItem item)
+    {
+        var selected = HistoryList.SelectedItems;
+        if (selected is null || !VisibleHistory.Contains(item) || selected.Contains(item))
+        {
+            return;
+        }
+
+        selected.Add(item);
+    }
+
+    private void RemoveQueueSelection(string? id)
+    {
+        if (id is null)
+        {
+            return;
+        }
+
+        var selected = HistoryList.SelectedItems;
+        if (selected is null)
+        {
+            return;
+        }
+
+        var item = VisibleHistory.FirstOrDefault(entry => entry.Id == id);
+        if (item is not null && selected.Contains(item))
+        {
+            selected.Remove(item);
+        }
+    }
+
+    private void ClearQueueSelection(IEnumerable<string> ids)
+    {
+        foreach (var id in ids.ToArray())
+        {
+            RemoveQueueSelection(id);
+        }
+    }
+
+    private void UpdateSequenceButton()
+    {
+        if (SequenceButton is null)
+        {
+            return;
+        }
+
+        SequenceButton.Content = _pasteSequence.State switch
+        {
+            PasteSequenceState.Recording => $"{_localization.Get("Sequence_StopRecording")} ({_pasteSequence.Count})",
+            PasteSequenceState.Active => $"{_localization.Get("Sequence_Active")} {_pasteSequence.Position}/{_pasteSequence.Count}",
+            _ => _localization.Get("Sequence_StartRecording")
+        };
     }
 
     private async Task<bool> CopyItemAsync(ClipboardHistoryItem item)
@@ -410,12 +639,12 @@ public partial class MainWindow : Window
 
             _lastClipboardType = item.DataType;
             _lastClipboardData = item.Data;
-            StatusText.Text = $"Copied {item.DataType.ToString().ToLowerInvariant()} content.";
+            StatusText.Text = FormatStatus("Status_Copied", _localization.Get($"ClipboardDataType_{item.DataType}"));
             return true;
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not copy clipboard content: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_CopyFailed", exception.Message);
             return false;
         }
     }
@@ -438,12 +667,12 @@ public partial class MainWindow : Window
             }
             catch (Exception exception)
             {
-                StatusText.Text = $"Could not update favorite: {exception.Message}";
+                StatusText.Text = FormatStatus("Status_FavoriteFailed", exception.Message);
                 return;
             }
         }
 
-        StatusText.Text = makeFavorite ? "Added to favorites." : "Removed from favorites.";
+        StatusText.Text = _localization.Get(makeFavorite ? "Status_FavoriteAdded" : "Status_FavoriteRemoved");
     }
 
     private async void Delete_OnClick(object? sender, RoutedEventArgs e)
@@ -463,13 +692,13 @@ public partial class MainWindow : Window
             }
             catch (Exception exception)
             {
-                StatusText.Text = $"Could not delete history entry: {exception.Message}";
+                StatusText.Text = FormatStatus("Status_DeleteFailed", exception.Message);
                 return;
             }
         }
 
         RefreshVisibleHistory();
-        StatusText.Text = "History entry deleted.";
+        StatusText.Text = _localization.Get("Status_Deleted");
     }
 
     private async void Clear_OnClick(object? sender, RoutedEventArgs e)
@@ -486,7 +715,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not clear history: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_ClearFailed", exception.Message);
         }
     }
 
@@ -506,7 +735,7 @@ public partial class MainWindow : Window
         _historyLoadVersion++;
         History.Clear();
         RefreshVisibleHistory();
-        StatusText.Text = "Clipboard history cleared.";
+        StatusText.Text = _localization.Get("Status_Cleared");
     }
 
     private async void SearchBox_OnTextChanged(object? sender, TextChangedEventArgs e)
@@ -527,7 +756,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not search history: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_SearchFailed", exception.Message);
         }
     }
 
@@ -603,11 +832,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowCopySuccessOverlay()
+    private void ShowCopySuccessOverlay(string? message = null)
     {
         try
         {
-            var overlay = new CopySuccessOverlay(_localization.Get("CopySuccessWindow_CopySuccess"));
+            var overlay = new CopySuccessOverlay(message ?? _localization.Get("CopySuccessWindow_CopySuccess"));
             overlay.Show();
         }
         catch
@@ -715,7 +944,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not apply preferences: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_PreferencesFailed", exception.Message);
         }
     }
 
@@ -880,6 +1109,17 @@ public partial class MainWindow : Window
         Copy_OnClick(null, new RoutedEventArgs());
     }
 
+    private string FormatStatus(string key, params string[] arguments)
+    {
+        var text = _localization.Get(key);
+        for (var index = 0; index < arguments.Length; index++)
+        {
+            text = text.Replace($"{{{index}}}", arguments[index], StringComparison.Ordinal);
+        }
+
+        return text;
+    }
+
     private void ApplyLocalization()
     {
         SearchBox.PlaceholderText = _localization.Get("ClipboardDataSearchText_PlaceHolder");
@@ -887,6 +1127,9 @@ public partial class MainWindow : Window
         FavoritesFilterButton.Content = _localization.Get("ClipboardDataTag_Favorite");
         ToolTip.SetTip(LatestButton, _localization.Get("CrossPlatform_JumpToLatest"));
         CopyMenuItem.Header = _localization.Get("History_Listbox_Copy");
+        PasteInOrderMenuItem.Header = _localization.Get("Sequence_PasteInOrder");
+        ToolTip.SetTip(SequenceButton, _localization.Get("Sequence_Tooltip"));
+        UpdateSequenceButton();
         FavoriteMenuItem.Header = _localization.Get("CrossPlatform_Favorite");
         DeleteMenuItem.Header = _localization.Get("History_Listbox_Delete");
         ClearButton.Content = _localization.Get("History_RadioButton_ClearHistory");
@@ -1279,11 +1522,11 @@ public partial class MainWindow : Window
         {
             _startupManager.SetEnabled(!_startupManager.IsEnabled());
             UpdateStartupButton();
-            StatusText.Text = _startupManager.IsEnabled() ? "Launch at login enabled." : "Launch at login disabled.";
+            StatusText.Text = _localization.Get(_startupManager.IsEnabled() ? "Status_StartupEnabled" : "Status_StartupDisabled");
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not update launch-at-login setting: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_StartupFailed", exception.Message);
         }
     }
 
@@ -1298,7 +1541,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             StartupButton.IsEnabled = false;
-            StatusText.Text = $"Launch-at-login status unavailable: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_StartupUnavailable", exception.Message);
         }
     }
 

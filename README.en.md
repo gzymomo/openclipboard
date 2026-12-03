@@ -34,9 +34,30 @@ OpenClipboard is a lightweight, open-source clipboard history manager. Summon a 
 - **Horizontal card panel**: Fixed full-width panel docked to the bottom of the desktop with type-colored headers, source icons, favorite markers, and content previews
 - **Search and favorites**: Quickly filter history and pin frequently used items (favorites can be preserved from retention cleanup)
 - **Efficient actions**: Double-click to copy, multi-select and context menu actions (copy/favorite/delete), and jump to the latest entry
+- **Paste sequence queue**: Record consecutive copies or select history cards to build an ordered queue, then press `Ctrl+V` repeatedly to paste them in copy order
 - **System integration**: Tray icon, global hotkey, and launch-at-login support (depending on platform capabilities)
 - **Personalization**: Multi-language UI, customizable activation/quick-copy hotkeys, history retention period, transparency/glass effects, scroll speed, and more
 - **Data management**: Local SQLite storage, clear history, and import from the legacy Windows database
+
+## Paste Sequence Queue
+
+Group several copies into an ordered queue, then **press `Ctrl+V` repeatedly** in the target app to paste them in the order they were copied (`Cmd+V` also works on macOS). The queue only references history entries — no content is duplicated and nothing extra is written to the database.
+
+**Building a queue (two ways)**
+
+- **Record**: Press `F2` to open the main panel and click **Record sequence** in the toolbar. The panel hides automatically; every subsequent copy is added to the queue. Open the panel again and click **Stop recording (N)** — the first item is immediately written to the clipboard.
+- **Select**: In the main panel, `Ctrl`+click individual history cards or `Shift`+click a contiguous range, then right-click → **Paste in order**. The queue is ordered by **copy time ascending** (not by the order you clicked), and the first item is immediately written to the clipboard.
+
+**Pasting**
+
+Each `Ctrl+V` pastes the current item; about 120ms later the next item is written to the clipboard, ready for the next `Ctrl+V`. Entries still waiting in the queue stay selected in the history list; each pasted item is deselected. When the queue is exhausted, the sequence ends automatically with a single "Sequence complete" notification, and `Ctrl+V` returns to normal behavior. While the sequence is active, the toolbar button also cancels the remaining queue and clears the selection.
+
+**Notes**
+
+- All history content types are supported: text, colors, URLs, JSON, XML, Markdown, images, and files. Whether an item actually pastes depends on the clipboard formats supported by the target app.
+- While recording, a duplicate is only queued when you actually press `Ctrl/Cmd+C`; the 750ms poller re-reading unchanged content never creates entries.
+- Sequences live only in memory and are discarded when the app exits. Entries deleted or pruned from history are no longer part of the queue.
+- If a search/favorites filter hides an entry from the list, it still pastes normally but cannot be highlighted as selected.
 
 ## Download & Run
 

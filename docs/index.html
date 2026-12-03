@@ -154,6 +154,7 @@
           <span class="nav-stats-sep">·</span>
           <span id="busuanzi_container_site_uv">访客数 <span id="busuanzi_value_site_uv">--</span></span>
         </span>
+        <button class="lang-btn" type="button" data-lang-toggle title="Switch to English">EN</button>
         <a class="btn btn-ghost" href="https://github.com/gzymomo/openclipboard" target="_blank" rel="noopener">GitHub</a>
         <a class="btn btn-primary" href="https://github.com/gzymomo/openclipboard/releases" target="_blank" rel="noopener">下载</a>
       </div>
@@ -185,15 +186,18 @@
 
           <div class="app-bar" id="demo-bar">
             <div class="bar-toolbar">
-              <button class="tool-btn" type="button" title="跳转最新" data-demo-latest>⇤</button>
               <span class="bar-center">
                 <button class="tool-btn" type="button" title="搜索" data-demo-search-toggle aria-expanded="false">⌕</button>
                 <span class="search-panel" data-demo-search-panel aria-hidden="true">
                   <input class="search-input" type="text" placeholder="搜索历史记录" data-demo-search-input />
                   <button class="search-clear" type="button" title="清除" data-demo-search-clear>×</button>
                 </span>
+                <button class="tool-btn" type="button" title="跳转最新" data-demo-latest>⇤</button>
                 <button class="tab-btn is-active" type="button" data-demo-tab="history">历史</button>
                 <button class="tab-btn" type="button" data-demo-tab="favorites">收藏</button>
+                <button class="seq-btn" type="button" title="录制或取消顺序粘贴队列" data-demo-sequence>序列</button>
+                <button class="seq-btn" type="button" title="模拟一次复制" data-demo-seq-copy hidden>＋复制</button>
+                <button class="seq-btn" type="button" title="模拟 Ctrl+V 粘贴" data-demo-seq-paste hidden>粘贴 Ctrl+V</button>
               </span>
               <span class="bar-right">
                 <span class="bar-status" data-demo-status>已保存 文本剪贴板内容。</span>
@@ -311,7 +315,7 @@
             </div>
           </div>
         </div>
-        <p class="visual-note">示意图：跨平台版主界面 — 全局热键从桌面底部呼出全宽固定面板，历史记录为横向卡片列表。可左右滑动浏览、悬停/单击选择卡片、双击触发“已复制”反馈动效、点击“历史/收藏”切换、点击搜索展开搜索框；卡片头部按类型着色，右上角显示来源应用图标，★ 为收藏，蓝框为选中。</p>
+        <p class="visual-note">示意图：跨平台版主界面 — 全局热键从桌面底部呼出全宽固定面板，历史记录为横向卡片列表。可左右滑动浏览、悬停/单击选择卡片、双击触发“已复制”反馈动效、点击“历史/收藏”切换、点击搜索展开搜索框；卡片头部按类型着色，右上角显示来源应用图标，★ 为收藏，蓝框为选中。<strong>顺序粘贴队列演示：</strong>点「序列」开始录制，点击卡片（或点「＋复制」）把它们加入队列并保持蓝框选中；再点「停止录制」后，按 <kbd>Ctrl</kbd>+<kbd>V</kbd>（或点「粘贴 Ctrl+V」）依次贴出，已贴出的卡片取消选中，队列取完自动恢复；序列进行中点「取消序列」可清除剩余队列。</p>
       </div>
     </section>
 
@@ -334,6 +338,10 @@
           <article class="feature">
             <h3>底部全宽面板</h3>
             <p>全局热键从桌面底部呼出铺满屏幕宽度的固定面板（无标题栏、不可调整大小），随时调用不打断工作流。</p>
+          </article>
+          <article class="feature">
+            <h3>顺序粘贴队列</h3>
+            <p>录制多次复制或圈选历史卡片组成有序队列，在目标应用里连续按 Ctrl+V 就能按复制顺序依次贴出，已贴出的项自动取消选中。</p>
           </article>
           <article class="feature">
             <h3>来源应用识别</h3>
@@ -472,6 +480,189 @@ dotnet run --project src/OpenClipboard.App/OpenClipboard.App.csproj</code></pre>
   <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script>
+  // Single-page Chinese / English switch. Text nodes and attributes are captured
+  // once, then swapped through a dictionary; dynamic demo strings use tr().
+  (() => {
+    const EN = {
+      '页面导航': 'Page navigation', '功能': 'Features', '平台': 'Platforms',
+      '快速开始': 'Quick start', '站点统计': 'Site statistics', '访问量': 'Page views',
+      '访客数': 'Visitors', '下载': 'Download',
+      '你的剪贴板历史，': 'Your clipboard history, ', '随取随用': 'always within reach',
+      'OpenClipboard 是一款轻量的剪贴板历史管理器。全局热键从桌面底部呼出全宽历史面板，横向卡片自动记录文本、图片与文件，支持搜索、收藏与来源应用图标，让每一次复制都可追溯、可复用。': 'OpenClipboard is a lightweight clipboard history manager. A global hotkey summons a full-width panel from the bottom of your desktop; horizontal cards record text, images, and files, with search, favorites, and source-app icons so every copy is traceable and reusable.',
+      '获取最新版本': 'Get the latest version', '查看源码': 'View source', '亮点': 'Highlights',
+      '桌面底部呼出 · 全宽面板': 'Bottom-docked · Full-width panel', '本地 SQLite 存储': 'Local SQLite storage',
+      'OpenClipboard 界面示意：主窗口停靠在桌面底部，宽度铺满屏幕，历史记录为横向卡片列表': 'OpenClipboard UI illustration: the main window docks at the bottom of the desktop, spans the full screen width, and shows history as a horizontal card list',
+      '搜索': 'Search', '清除': 'Clear', '跳转最新': 'Jump to latest',
+      '录制或取消顺序粘贴队列': 'Record or cancel the paste sequence', '模拟一次复制': 'Simulate one copy',
+      '模拟 Ctrl+V 粘贴': 'Simulate Ctrl+V paste', '菜单': 'Menu', '历史': 'History', '收藏': 'Favorites',
+      '序列': 'Sequence', '＋复制': '+ Copy', '粘贴 Ctrl+V': 'Paste Ctrl+V', '搜索历史记录': 'Search history',
+      '已保存 文本剪贴板内容。': 'Saved text clipboard content.',
+      '剪贴板历史卡片列表，可横向滑动': 'Clipboard history card list, scroll horizontally',
+      '文本': 'Text', '图片': 'Image', '文件': 'File', '颜色': 'Color',
+      '71 个字符': '71 characters', '2 个文件': '2 files', '41 个字符': '41 characters',
+      '52 个字符': '52 characters', '示例图片': 'Sample image',
+      '示意图：跨平台版主界面 — 全局热键从桌面底部呼出全宽固定面板，历史记录为横向卡片列表。可左右滑动浏览、悬停/单击选择卡片、双击触发“已复制”反馈动效、点击“历史/收藏”切换、点击搜索展开搜索框；卡片头部按类型着色，右上角显示来源应用图标，★ 为收藏，蓝框为选中。': 'Illustration: cross-platform main UI — a global hotkey summons a fixed full-width panel from the bottom of the desktop, with history as a horizontal card list. Scroll sideways, hover or click to select a card, double-click for the "Copied" feedback, switch between History/Favorites, and click search to expand it. Card headers are color-coded by type, source-app icons appear at the top right, ★ marks favorites, and a blue outline marks selection.',
+      '顺序粘贴队列演示：': ' Paste sequence demo: ',
+      '点「序列」开始录制，点击卡片（或点「＋复制」）把它们加入队列并保持蓝框选中；再点「停止录制」后，按 ': 'Click "Sequence" to start recording, then click cards (or "+ Copy") to add them to the queue with a blue outline. Click "Stop recording", then press ',
+      '（或点「粘贴 Ctrl+V」）依次贴出，已贴出的卡片取消选中，队列取完自动恢复；序列进行中点「取消序列」可清除剩余队列。': ' (or click "Paste Ctrl+V") to paste them one by one. Pasted cards lose their selection; the sequence resets when the queue is exhausted. Click "Cancel sequence" to clear the remaining queue.',
+      '01 — 功能': '01 — Features', '为高频复制粘贴而设计': 'Built for frequent copy & paste',
+      '把系统剪贴板升级为可检索、可收藏、可回溯的历史面板，减少重复操作与信息丢失。': 'Turn your system clipboard into a searchable, favorite-able, traceable history panel and cut down on repeated work and lost information.',
+      '多类型历史记录': 'Multi-type history',
+      '自动记录文本、图片和文件路径，以横向卡片列表按时间呈现，双击卡片即可复制回剪贴板。': 'Automatically records text, images, and file paths as a chronological horizontal card list; double-click a card to copy it back.',
+      '类型化卡片样式': 'Type-aware cards',
+      '每条记录渲染为卡片：头部按类型着色并显示时间，正文按类型呈现文本/图片/文件/颜色等预览。': 'Each entry renders as a card with a color-coded header and timestamp, plus type-aware previews for text, images, files, colors, and more.',
+      '底部全宽面板': 'Bottom full-width panel',
+      '全局热键从桌面底部呼出铺满屏幕宽度的固定面板（无标题栏、不可调整大小），随时调用不打断工作流。': 'A global hotkey summons a fixed panel spanning the full screen width from the bottom (no title bar, not resizable), ready whenever you need it without breaking your flow.',
+      '顺序粘贴队列': 'Paste sequence queue',
+      '录制多次复制或圈选历史卡片组成有序队列，在目标应用里连续按 Ctrl+V 就能按复制顺序依次贴出，已贴出的项自动取消选中。': 'Record multiple copies or select history cards to build an ordered queue, then press Ctrl+V repeatedly in the target app to paste them in copy order. Pasted items are deselected automatically.',
+      '来源应用识别': 'Source app detection',
+      '卡片右上角显示来源应用图标：Windows 与 macOS 优先支持，Linux X11 尽力识别，Wayland 场景自动降级。': 'Source app icons appear at the top right of cards: best on Windows and macOS, best-effort on Linux X11, and gracefully degraded on Wayland.',
+      '搜索、收藏与保留策略': 'Search, favorites & retention',
+      '快速筛选历史内容，★ 收藏常用片段；收藏项可在保留期限清理中保留，过期记录自动清理。': 'Quickly filter history, pin frequent snippets with ★, and keep favorites exempt from retention cleanup while expired entries are pruned automatically.',
+      '本地存储与隐私': 'Local storage & privacy',
+      '数据保存在本地 SQLite 数据库，不依赖云端同步；支持多语言界面与透明度/毛玻璃效果（取决于系统能力）。': 'Data stays in a local SQLite database with no cloud sync; multi-language UI and transparency/blur effects are supported where the platform allows.',
+      '02 — 平台与版本': '02 — Platforms & editions',
+      'Windows 原生版 + 跨平台版并行演进': 'Native Windows edition and cross-platform edition, side by side',
+      '项目同时提供经典 WPF 版本与基于 Avalonia 的跨平台版本，覆盖不同使用场景。': 'The project offers both a classic WPF edition and an Avalonia-based cross-platform edition to cover different workflows.',
+      '跨平台版（OpenClipboard.App）': 'Cross-platform edition (OpenClipboard.App)',
+      '.NET 10 + Avalonia，面向 Windows / macOS / Linux（x64 / ARM64）': '.NET 10 + Avalonia for Windows / macOS / Linux (x64 / ARM64)',
+      '文本 / 图片 / 文件历史，横向卡片列表与类型化卡片样式': 'Text / image / file history with a horizontal card list and type-aware styling',
+      '来源应用名称与图标（按平台能力支持）': 'Source app names and icons (where supported by the platform)',
+      '可配置热键、历史保留期限、透明度与界面语言': 'Configurable hotkeys, retention period, transparency, and UI language',
+      '支持从旧版 Windows 数据库导入历史': 'Import history from the legacy Windows database',
+      '数据目录：各平台应用数据目录下 ': 'Data directory: under each platform\u2019s application data folder, ',
+      'Windows 经典版（WPF）': 'Windows classic edition (WPF)',
+      'WPF / .NET Framework 4.7.2，面向 Windows 10/11': 'WPF / .NET Framework 4.7.2 for Windows 10/11',
+      '成熟的托盘体验、热键呼出与 Acrylic/Frosted 效果': 'Mature tray experience, hotkey activation, and Acrylic/Frosted effects',
+      '支持 x86 / x64 构建与安装包发布': 'x86 / x64 builds and installer packages',
+      '数据本地存储：': 'Local data storage: ',
+      '适合希望在 Windows 上获得原生 WPF 体验的用户。': 'For users who prefer a native WPF experience on Windows.',
+      '下载与发布': 'Download & releases',
+      '前往 GitHub Releases 获取对应平台的预编译包与安装程序。推送版本标签时将由 CI 自动构建发布产物。': 'Grab prebuilt packages and installers for your platform from GitHub Releases. CI builds release artifacts automatically when a version tag is pushed.',
+      '前往 Releases': 'Go to Releases',
+      '03 — 快速开始': '03 — Quick start', '下载即用，或从源码构建': 'Download and run, or build from source',
+      '运行跨平台版（开发/源码）': 'Run the cross-platform edition (dev/source)', '需要 .NET SDK 10.0+': 'Requires .NET SDK 10.0+',
+      '# 构建并打包（x86/x64）\n.\\build.ps1\n\n# 生成安装包\n.\\build-installer.ps1': '# Build and package (x86/x64)\n.\\build.ps1\n\n# Create the installer\n.\\build-installer.ps1',
+      '构建 Windows 经典版': 'Build the Windows classic edition', '需要 .NET SDK 8.0+（目标 net472）': 'Requires .NET SDK 8.0+ (targets net472)',
+      '热键提示：': 'Hotkey tip: ',
+      '跨平台版全局热键受系统权限与桌面环境限制；macOS 需辅助功能权限，Linux Wayland 可能受限，热键不可用时可通过托盘打开。': 'Global hotkeys in the cross-platform edition depend on OS permissions and the desktop environment: macOS requires Accessibility access, Linux Wayland may be limited, and the tray icon can open the panel when hotkeys are unavailable.',
+      '数据位置：': 'Data location: ', 'WPF 版位于 ': 'The WPF edition stores data at ',
+      '；跨平台版位于各平台应用数据目录下 ': '; the cross-platform edition stores data under each platform\u2019s application data folder, ',
+      '常见问题': 'FAQ', 'OpenClipboard 会上传我的剪贴板数据吗？': 'Does OpenClipboard upload my clipboard data?',
+      '不会。剪贴板历史默认保存在本地 SQLite 数据库中，不依赖云端服务。请在共享设备或敏感环境中结合自身需求使用清理与保留策略。': 'No. Clipboard history is stored locally in SQLite with no cloud service involved. On shared devices or in sensitive environments, configure cleanup and retention to suit your needs.',
+      '为什么看不到来源应用图标？': 'Why are source app icons missing?',
+      '来源识别与图标提取依赖平台能力。Windows 与 macOS 优先支持；Linux 在 X11 环境下尽力匹配应用与图标，在通用 Wayland 场景会按安全模型限制自动降级（不显示来源信息），但不影响剪贴板记录功能。': 'Source detection and icon extraction depend on platform capabilities. Windows and macOS are best supported; Linux X11 is best-effort, and generic Wayland sessions gracefully hide source info due to security restrictions — clipboard recording still works.',
+      '全局热键按了没反应怎么办？': 'What if a global hotkey does nothing?',
+      '请检查是否与其他软件冲突，并确认系统权限（如 macOS 辅助功能权限）。在 Linux Wayland 等受限环境下，可通过托盘图标唤起窗口。': 'Check for conflicts with other software and verify system permissions (such as macOS Accessibility). In restricted environments like Linux Wayland, use the tray icon to open the window.',
+      '如何从旧版 Windows 数据迁移？': 'How do I migrate data from the old Windows edition?',
+      '跨平台版本提供“Import old database...”导入能力，可将旧版 WPF 的 SQLite 历史数据导入到跨平台版数据库中（两者默认分开存储）。': 'The cross-platform edition includes "Import old database..." to bring legacy WPF SQLite history into its own database (the two are stored separately by default).',
+      '项目是什么许可证？': 'What license does the project use?', 'OpenClipboard 基于 ': 'OpenClipboard is open source under the ',
+      ' 开源。项目包含对反编译产物整理重建的内容，仅用于学习、研究与互操作性目的，请在使用和分发前自行确认相关权利与合规要求。': ' license. The project includes content reconstructed from decompiled artifacts for study, research, and interoperability only; please verify your rights and compliance before use or distribution.',
+      'OpenClipboard - 轻量开源的跨平台剪贴板历史管理器': 'OpenClipboard - Lightweight open-source cross-platform clipboard manager',
+      'OpenClipboard 是一款轻量、开源的剪贴板历史管理器。全局热键从桌面底部呼出全宽历史面板，横向卡片呈现文本/图片/文件历史，支持搜索、收藏、来源应用图标与本地 SQLite 存储，支持 Windows、macOS 与 Linux。': 'OpenClipboard is a lightweight, open-source clipboard history manager. A global hotkey opens a full-width history panel from the bottom of the desktop, with horizontal cards for text, images, and files, search, favorites, source-app icons, and local SQLite storage on Windows, macOS, and Linux.',
+      '全局热键呼出全宽剪贴板历史面板，支持文本/图片/文件、搜索收藏、来源应用图标，本地 SQLite 存储，支持 Windows/macOS/Linux。': 'Global hotkey opens a full-width clipboard panel with text/image/file history, search, favorites, source icons, and local SQLite storage on Windows/macOS/Linux.',
+      '开源跨平台剪贴板历史管理器：全宽面板、横向卡片、搜索收藏、来源应用图标、本地存储。': 'Open-source cross-platform clipboard manager: full-width panel, horizontal cards, search, favorites, source icons, and local storage.',
+      '轻量开源的跨平台剪贴板历史管理器，支持文本/图片/文件历史、搜索收藏、来源应用图标与本地 SQLite 存储。': 'Lightweight open-source cross-platform clipboard manager with text/image/file history, search, favorites, source icons, and local SQLite storage.',
+      '录制中：点击卡片或「＋复制」把内容加入队列，再点「停止录制」': 'Recording: click cards or "+ Copy" to queue them, then click "Stop recording"',
+      '录制中 (': 'Recording (', ')：继续点卡片或「＋复制」，再点「停止录制」': '): click more cards or "+ Copy", then click "Stop recording"',
+      ')：已取消该卡片': '): card removed from queue', '没有录制到任何条目': 'Nothing was recorded',
+      '序列就绪 1/': 'Sequence ready 1/', '：按 Ctrl+V 或点「粘贴 Ctrl+V」依次贴出': ': press Ctrl+V or click "Paste Ctrl+V" to paste in order',
+      '序列已取消': 'Sequence cancelled', '已粘贴 ': 'Pasted ', '：下一条已放入剪贴板': ': next item is on the clipboard',
+      '序列已完成，Ctrl+V 恢复正常': 'Sequence complete, Ctrl+V is back to normal', '序列已完成': 'Sequence complete',
+      '已复制': 'Copied', '停止录制 (': 'Stop recording (', '取消序列 (': 'Cancel sequence (',
+      '所有卡片都已加入队列，点「停止录制」开始粘贴': 'All cards are queued; click "Stop recording" to start pasting',
+      '# Release Notes\n- **macOS/Linux** 来源图标支持\n- 宣传页示意图交互更新\n- 支持 `Markdown` 预览': '# Release Notes\n- **macOS/Linux** source icon support\n- Demo illustration interactions updated\n- `Markdown` preview support'
+    };
+    let lang = 'zh';
+    function tr(key) { return lang === 'en' ? (EN[key] || key) : key; }
+    function translateValue(full) {
+      const direct = tr(full);
+      if (direct !== full) return direct;
+      const key = full.trim();
+      return full.replace(key, tr(key));
+    }
+
+    const textEntries = [];
+    const attrEntries = [];
+    function walk(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!node.nodeValue.trim()) return;
+        const parent = node.parentElement;
+        if (parent && !/^(SCRIPT|STYLE)$/.test(parent.tagName)
+            && !parent.closest('[data-demo-status], .copy-toast, [data-demo-sequence]')) {
+          textEntries.push({ node, zh: node.nodeValue });
+        }
+        return;
+      }
+      for (const child of [...node.childNodes]) walk(child);
+    }
+    walk(document.body);
+    document.querySelectorAll('body *').forEach(el => {
+      for (const attr of ['title', 'placeholder', 'aria-label', 'alt', 'data-md']) {
+        const value = el.getAttribute(attr);
+        if (value && value.trim()) attrEntries.push({ el, attr, zh: value });
+      }
+    });
+
+    const langBtn = document.querySelector('[data-lang-toggle]');
+    function setContent(selector, key) {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', tr(key));
+    }
+    function setMeta() {
+      const title = 'OpenClipboard - 轻量开源的跨平台剪贴板历史管理器';
+      document.title = tr(title);
+      setContent('meta[name="description"]', 'OpenClipboard 是一款轻量、开源的剪贴板历史管理器。全局热键从桌面底部呼出全宽历史面板，横向卡片呈现文本/图片/文件历史，支持搜索、收藏、来源应用图标与本地 SQLite 存储，支持 Windows、macOS 与 Linux。');
+      setContent('meta[property="og:title"]', title);
+      setContent('meta[property="og:description"]', '全局热键呼出全宽剪贴板历史面板，支持文本/图片/文件、搜索收藏、来源应用图标，本地 SQLite 存储，支持 Windows/macOS/Linux。');
+      setContent('meta[name="twitter:title"]', title);
+      setContent('meta[name="twitter:description"]', '开源跨平台剪贴板历史管理器：全宽面板、横向卡片、搜索收藏、来源应用图标、本地存储。');
+      const locale = document.querySelector('meta[property="og:locale"]');
+      if (locale) locale.setAttribute('content', lang === 'en' ? 'en_US' : 'zh_CN');
+      const ld = document.querySelector('script[type="application/ld+json"]');
+      if (ld) {
+        try {
+          const data = JSON.parse(ld.textContent);
+          for (const item of data['@graph']) {
+            if (item.description) item.description = tr(item.description);
+            if (item.inLanguage) item.inLanguage = lang === 'en' ? 'en' : 'zh-CN';
+            if (item.mainEntity) for (const q of item.mainEntity) {
+              q.name = tr(q.name);
+              q.acceptedAnswer.text = tr(q.acceptedAnswer.text);
+            }
+          }
+          ld.textContent = JSON.stringify(data, null, 2);
+        } catch { /* keep original structured data */ }
+      }
+    }
+
+    function apply(next) {
+      lang = next;
+      for (const entry of textEntries) {
+        entry.node.nodeValue = translateValue(entry.zh);
+      }
+      for (const entry of attrEntries) {
+        entry.el.setAttribute(entry.attr, translateValue(entry.zh));
+        if (entry.attr === 'data-md' && window.marked) {
+          entry.el.innerHTML = marked.parse(entry.el.getAttribute('data-md'), { breaks: true });
+        }
+      }
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      langBtn.textContent = lang === 'en' ? '中文' : 'EN';
+      langBtn.title = lang === 'en' ? 'Switch to Chinese' : 'Switch to English';
+      setMeta();
+      if (window.__ocRefreshDemo) window.__ocRefreshDemo();
+      try { localStorage.setItem('openclipboard-lang', lang); } catch { /* file:// may block storage */ }
+    }
+
+    langBtn.addEventListener('click', () => apply(lang === 'zh' ? 'en' : 'zh'));
+    window.__ocTr = tr;
+    let saved = null;
+    try { saved = localStorage.getItem('openclipboard-lang'); } catch { /* ignore */ }
+    if (saved === 'en' || saved === 'zh') apply(saved);
+  })();
+  </script>
+  <script>
   (() => {
     // Render markdown previews
     if (window.marked) {
@@ -518,6 +709,148 @@ dotnet run --project src/OpenClipboard.App/OpenClipboard.App.csproj</code></pre>
     const row = bar.querySelector('[data-demo-row]');
     const latestBtn = bar.querySelector('[data-demo-latest]');
     const cards = () => [...row.querySelectorAll('.h-card')];
+    const seqBtn = bar.querySelector('[data-demo-sequence]');
+    const seqCopyBtn = bar.querySelector('[data-demo-seq-copy]');
+    const seqPasteBtn = bar.querySelector('[data-demo-seq-paste]');
+    const statusEl = bar.querySelector('[data-demo-status]');
+    const tr = window.__ocTr || (s => s);
+    let seqState = 'idle'; // idle | recording | active
+    let seqQueue = [];
+    let seqIndex = 0;
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function inQueue(card) {
+      return seqQueue.includes(card);
+    }
+
+    function refreshSeqUi() {
+      seqBtn.classList.toggle('is-recording', seqState === 'recording');
+      seqBtn.classList.toggle('is-active', seqState === 'active');
+      seqCopyBtn.hidden = seqState !== 'recording';
+      seqPasteBtn.hidden = seqState !== 'active';
+      if (seqState === 'idle') seqBtn.textContent = tr('序列');
+      else if (seqState === 'recording') seqBtn.textContent = `${tr('停止录制 (')}${seqQueue.length})`;
+      else seqBtn.textContent = `${tr('取消序列 (')}${seqIndex + 1}/${seqQueue.length})`;
+    }
+
+    function flashCard(card, text) {
+      card.classList.remove('copy-flash');
+      void card.offsetWidth;
+      card.classList.add('copy-flash');
+      const old = card.querySelector('.copy-toast');
+      if (old) old.remove();
+      const toast = document.createElement('div');
+      toast.className = 'copy-toast';
+      toast.textContent = text;
+      card.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(() => toast.classList.remove('show'), 900);
+      setTimeout(() => { toast.remove(); card.classList.remove('copy-flash'); }, 1200);
+    }
+
+    function addToQueue(card) {
+      if (seqState !== 'recording' || inQueue(card) || card.classList.contains('is-hidden')) return;
+      seqQueue.push(card);
+      card.classList.add('is-selected');
+      setStatus(`${tr('录制中 (')}${seqQueue.length}${tr(')：继续点卡片或「＋复制」，再点「停止录制」')}`);
+      refreshSeqUi();
+    }
+
+    function removeFromQueue(card) {
+      const index = seqQueue.indexOf(card);
+      if (index < 0) return;
+      seqQueue.splice(index, 1);
+      card.classList.remove('is-selected');
+      setStatus(`${tr('录制中 (')}${seqQueue.length}${tr(')：已取消该卡片')}`);
+      refreshSeqUi();
+    }
+
+    function startRecording() {
+      seqState = 'recording';
+      seqQueue = [];
+      seqIndex = 0;
+      setStatus(tr('录制中：点击卡片或「＋复制」把内容加入队列，再点「停止录制」'));
+      refreshSeqUi();
+    }
+
+    function finishRecording() {
+      if (seqQueue.length === 0) {
+        seqState = 'idle';
+        setStatus(tr('没有录制到任何条目'));
+      } else {
+        seqState = 'active';
+        seqIndex = 0;
+        seqQueue.forEach(card => card.classList.add('is-selected'));
+        setStatus(`${tr('序列就绪 1/')}${seqQueue.length}${tr('：按 Ctrl+V 或点「粘贴 Ctrl+V」依次贴出')}`);
+      }
+      refreshSeqUi();
+    }
+
+    function cancelSequence() {
+      seqQueue.forEach(card => card.classList.remove('is-selected'));
+      seqState = 'idle';
+      seqQueue = [];
+      seqIndex = 0;
+      setStatus(tr('序列已取消'));
+      refreshSeqUi();
+    }
+
+    function pasteNext() {
+      if (seqState !== 'active') return;
+      const card = seqQueue[seqIndex];
+      if (!card) return;
+      const pasted = seqIndex + 1;
+      const total = seqQueue.length;
+      const completed = pasted === total;
+      card.classList.remove('is-selected');
+      flashCard(card, completed ? tr('序列已完成') : `${tr('已粘贴 ')}${pasted}/${total}`);
+      seqIndex++;
+      if (completed) {
+        seqState = 'idle';
+        seqQueue = [];
+        seqIndex = 0;
+        setStatus(tr('序列已完成，Ctrl+V 恢复正常'));
+      } else {
+        setStatus(`${tr('已粘贴 ')}${pasted}/${total}${tr('：下一条已放入剪贴板')}`);
+      }
+      refreshSeqUi();
+    }
+
+    seqBtn.addEventListener('click', () => {
+      if (seqState === 'idle') startRecording();
+      else if (seqState === 'recording') finishRecording();
+      else cancelSequence();
+    });
+
+    seqCopyBtn.addEventListener('click', () => {
+      const next = cards().find(card => !inQueue(card) && !card.classList.contains('is-hidden'));
+      if (next) addToQueue(next);
+      else setStatus(tr('所有卡片都已加入队列，点「停止录制」开始粘贴'));
+    });
+
+    seqPasteBtn.addEventListener('click', pasteNext);
+
+    // Re-render dynamic demo text when the page language switches.
+    function refreshDemo() {
+      if (seqState === 'idle') setStatus(tr('已保存 文本剪贴板内容。'));
+      else if (seqState === 'recording') setStatus(`${tr('录制中 (')}${seqQueue.length}${tr(')：继续点卡片或「＋复制」，再点「停止录制」')}`);
+      else if (seqIndex === 0) setStatus(`${tr('序列就绪 1/')}${seqQueue.length}${tr('：按 Ctrl+V 或点「粘贴 Ctrl+V」依次贴出')}`);
+      else setStatus(`${tr('已粘贴 ')}${seqIndex}/${seqQueue.length}${tr('：下一条已放入剪贴板')}`);
+      refreshSeqUi();
+    }
+    window.__ocRefreshDemo = refreshDemo;
+
+    // While the demo sequence is active, the real Ctrl/Cmd+V drives it too.
+    document.addEventListener('keydown', (e) => {
+      if (seqState !== 'active') return;
+      if (e.key.toLowerCase() !== 'v' || !(e.ctrlKey || e.metaKey)) return;
+      if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;
+      e.preventDefault();
+      pasteNext();
+    });
 
     function openSearch(open) {
       searchPanel.classList.toggle('is-open', open);
@@ -552,6 +885,12 @@ dotnet run --project src/OpenClipboard.App/OpenClipboard.App.csproj</code></pre>
     row.addEventListener('click', (e) => {
       const card = e.target.closest('.h-card');
       if (!card || card.classList.contains('is-hidden')) return;
+      if (seqState === 'recording') {
+        if (inQueue(card)) removeFromQueue(card);
+        else addToQueue(card);
+        return;
+      }
+      if (seqState === 'active') return;
       const willSelect = !card.classList.contains('is-selected');
       cards().forEach(c => c.classList.toggle('is-selected', willSelect && c === card));
     });
@@ -579,20 +918,9 @@ dotnet run --project src/OpenClipboard.App/OpenClipboard.App.csproj</code></pre>
     // Double-click: simulate copy success feedback
     row.addEventListener('dblclick', (e) => {
       const card = e.target.closest('.h-card');
-      if (!card || card.classList.contains('is-hidden')) return;
+      if (!card || card.classList.contains('is-hidden') || seqState !== 'idle') return;
       cards().forEach(c => c.classList.toggle('is-selected', c === card));
-      card.classList.remove('copy-flash');
-      void card.offsetWidth;
-      card.classList.add('copy-flash');
-      const old = card.querySelector('.copy-toast');
-      if (old) old.remove();
-      const toast = document.createElement('div');
-      toast.className = 'copy-toast';
-      toast.textContent = '已复制';
-      card.appendChild(toast);
-      requestAnimationFrame(() => toast.classList.add('show'));
-      setTimeout(() => toast.classList.remove('show'), 900);
-      setTimeout(() => { toast.remove(); card.classList.remove('copy-flash'); }, 1200);
+      flashCard(card, tr('已复制'));
     });
 
     // Convert vertical wheel to horizontal scroll over the row
