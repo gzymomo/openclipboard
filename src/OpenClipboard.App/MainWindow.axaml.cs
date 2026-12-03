@@ -88,6 +88,7 @@ public partial class MainWindow : Window
     {
         _preferences = preferences;
         _localization = localization;
+        GlobalHotkeyService.Translate = key => _localization.Get(key);
         InitializeComponent();
         Title = $"OpenClipboard {App.DisplayVersion}";
         DataContext = this;
@@ -138,7 +139,7 @@ public partial class MainWindow : Window
         };
         Closing += MainWindow_Closing;
         _globalHotkey.ErrorOccurred += message => Dispatcher.UIThread.Post(() =>
-            StatusText.Text = $"Global hotkey unavailable: {message}");
+            StatusText.Text = FormatStatus("Status_HotkeyUnavailable", message));
         _globalHotkey.PasteKeyObserved += OnPasteKeyObserved;
         _globalHotkey.CopyKeyObserved += OnCopyKeyObserved;
         _pasteSequence.StateChanged += UpdateSequenceButton;
@@ -183,7 +184,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             _initialized = false;
-            StatusText.Text = $"Could not open clipboard history: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_OpenHistoryFailed", exception.Message);
         }
     }
 
@@ -254,11 +255,11 @@ public partial class MainWindow : Window
                 EmptyHistoryText.IsVisible = VisibleHistory.Count == 0;
                 QueueBitmapHydration(new[] { localized });
             }
-            StatusText.Text = $"Saved {item.DataType.ToString().ToLowerInvariant()} clipboard content.";
+            StatusText.Text = FormatStatus("Status_Saved", _localization.Get($"ClipboardDataType_{item.DataType}"));
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not update clipboard history: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_UpdateHistoryFailed", exception.Message);
         }
         finally
         {
@@ -356,7 +357,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not copy clipboard content: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_CopyFailed", exception.Message);
         }
     }
 
@@ -638,12 +639,12 @@ public partial class MainWindow : Window
 
             _lastClipboardType = item.DataType;
             _lastClipboardData = item.Data;
-            StatusText.Text = $"Copied {item.DataType.ToString().ToLowerInvariant()} content.";
+            StatusText.Text = FormatStatus("Status_Copied", _localization.Get($"ClipboardDataType_{item.DataType}"));
             return true;
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not copy clipboard content: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_CopyFailed", exception.Message);
             return false;
         }
     }
@@ -666,12 +667,12 @@ public partial class MainWindow : Window
             }
             catch (Exception exception)
             {
-                StatusText.Text = $"Could not update favorite: {exception.Message}";
+                StatusText.Text = FormatStatus("Status_FavoriteFailed", exception.Message);
                 return;
             }
         }
 
-        StatusText.Text = makeFavorite ? "Added to favorites." : "Removed from favorites.";
+        StatusText.Text = _localization.Get(makeFavorite ? "Status_FavoriteAdded" : "Status_FavoriteRemoved");
     }
 
     private async void Delete_OnClick(object? sender, RoutedEventArgs e)
@@ -691,13 +692,13 @@ public partial class MainWindow : Window
             }
             catch (Exception exception)
             {
-                StatusText.Text = $"Could not delete history entry: {exception.Message}";
+                StatusText.Text = FormatStatus("Status_DeleteFailed", exception.Message);
                 return;
             }
         }
 
         RefreshVisibleHistory();
-        StatusText.Text = "History entry deleted.";
+        StatusText.Text = _localization.Get("Status_Deleted");
     }
 
     private async void Clear_OnClick(object? sender, RoutedEventArgs e)
@@ -714,7 +715,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not clear history: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_ClearFailed", exception.Message);
         }
     }
 
@@ -734,7 +735,7 @@ public partial class MainWindow : Window
         _historyLoadVersion++;
         History.Clear();
         RefreshVisibleHistory();
-        StatusText.Text = "Clipboard history cleared.";
+        StatusText.Text = _localization.Get("Status_Cleared");
     }
 
     private async void SearchBox_OnTextChanged(object? sender, TextChangedEventArgs e)
@@ -755,7 +756,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not search history: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_SearchFailed", exception.Message);
         }
     }
 
@@ -943,7 +944,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not apply preferences: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_PreferencesFailed", exception.Message);
         }
     }
 
@@ -1106,6 +1107,17 @@ public partial class MainWindow : Window
 
         HistoryList.SelectedItem = History[0];
         Copy_OnClick(null, new RoutedEventArgs());
+    }
+
+    private string FormatStatus(string key, params string[] arguments)
+    {
+        var text = _localization.Get(key);
+        for (var index = 0; index < arguments.Length; index++)
+        {
+            text = text.Replace($"{{{index}}}", arguments[index], StringComparison.Ordinal);
+        }
+
+        return text;
     }
 
     private void ApplyLocalization()
@@ -1510,11 +1522,11 @@ public partial class MainWindow : Window
         {
             _startupManager.SetEnabled(!_startupManager.IsEnabled());
             UpdateStartupButton();
-            StatusText.Text = _startupManager.IsEnabled() ? "Launch at login enabled." : "Launch at login disabled.";
+            StatusText.Text = _localization.Get(_startupManager.IsEnabled() ? "Status_StartupEnabled" : "Status_StartupDisabled");
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not update launch-at-login setting: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_StartupFailed", exception.Message);
         }
     }
 
@@ -1529,7 +1541,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             StartupButton.IsEnabled = false;
-            StatusText.Text = $"Launch-at-login status unavailable: {exception.Message}";
+            StatusText.Text = FormatStatus("Status_StartupUnavailable", exception.Message);
         }
     }
 
