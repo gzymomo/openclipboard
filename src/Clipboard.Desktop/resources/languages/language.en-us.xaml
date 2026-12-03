@@ -64,4 +64,15 @@
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">Medium</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">High</sys:String>
   <sys:String x:Key="Settings_Tab_General">General</sys:String>
+  <sys:String x:Key="Sequence_StartRecording">Record sequence</sys:String>
+  <sys:String x:Key="Sequence_StopRecording">Stop recording</sys:String>
+  <sys:String x:Key="Sequence_Active">Sequence</sys:String>
+  <sys:String x:Key="Sequence_PasteInOrder">Paste in order</sys:String>
+  <sys:String x:Key="Sequence_Tooltip">Record a paste sequence, or paste selected items in order</sys:String>
+  <sys:String x:Key="Sequence_RecordingHint">Recording clipboard items. Finish to paste them with Ctrl+V.</sys:String>
+  <sys:String x:Key="Sequence_ReadyHint">Sequence ready. Press Ctrl+V to paste items in order.</sys:String>
+  <sys:String x:Key="Sequence_Completed">Sequence complete</sys:String>
+  <sys:String x:Key="Sequence_Cancelled">Sequence cancelled</sys:String>
+  <sys:String x:Key="Sequence_Empty">No items were recorded.</sys:String>
+  <sys:String x:Key="Sequence_Unavailable">The sequence item is no longer in history.</sys:String>
 </ResourceDictionary>

@@ -19,6 +19,19 @@ public sealed class GlobalHotkeyService : IDisposable
 
     public event Action<string>? ErrorOccurred;
 
+    /// <summary>
+    /// Raised when the user presses a plain Ctrl/Cmd+V. Used to advance an active paste
+    /// sequence after the target application has pasted the current clipboard content.
+    /// </summary>
+    public event Action? PasteKeyObserved;
+
+    /// <summary>
+    /// Raised when the user presses a plain Ctrl/Cmd+C. Used so a recording sequence
+    /// can distinguish a real repeated copy from the clipboard poller re-reading the
+    /// same unchanged content.
+    /// </summary>
+    public event Action? CopyKeyObserved;
+
     public void Start(string activationHotkey, string quickCopyHotkey, Action activate, Action quickCopy)
     {
         HotkeyBinding activation;
@@ -82,6 +95,14 @@ public sealed class GlobalHotkeyService : IDisposable
                     else if (quickCopyBinding?.Matches(args.Data.KeyCode, args.RawEvent.Mask) == true)
                     {
                         InvokeDebounced(quickCopy);
+                    }
+                    else if (!args.IsEventSimulated && HotkeyBinding.IsPlainPaste(args.Data.KeyCode, args.RawEvent.Mask))
+                    {
+                        PasteKeyObserved?.Invoke();
+                    }
+                    else if (!args.IsEventSimulated && HotkeyBinding.IsPlainCopy(args.Data.KeyCode, args.RawEvent.Mask))
+                    {
+                        CopyKeyObserved?.Invoke();
                     }
                 }
                 catch (Exception exception)
@@ -313,6 +334,16 @@ public sealed class GlobalHotkeyService : IDisposable
         public bool Matches(KeyCode key, EventMask modifiers)
         {
             return key == Key && Normalize(modifiers) == Modifiers;
+        }
+
+        public static bool IsPlainPaste(KeyCode key, EventMask modifiers)
+        {
+            return key == KeyCode.VcV && Normalize(modifiers) is ModifierKeys.Ctrl or ModifierKeys.Meta;
+        }
+
+        public static bool IsPlainCopy(KeyCode key, EventMask modifiers)
+        {
+            return key == KeyCode.VcC && Normalize(modifiers) is ModifierKeys.Ctrl or ModifierKeys.Meta;
         }
 
         private static ModifierKeys Normalize(EventMask modifiers)
