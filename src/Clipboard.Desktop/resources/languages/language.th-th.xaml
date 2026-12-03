@@ -64,4 +64,16 @@
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">ปานกลาง</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">เร็ว</sys:String>
   <sys:String x:Key="Settings_Tab_General">ทั่วไป</sys:String>
+  <sys:String x:Key="Sequence_StartRecording">บันทึกชุดการวาง</sys:String>
+  <sys:String x:Key="Sequence_StopRecording">หยุดบันทึก</sys:String>
+  <sys:String x:Key="Sequence_Active">ชุดการวาง</sys:String>
+  <sys:String x:Key="Sequence_PasteInOrder">วางตามลำดับ</sys:String>
+  <sys:String x:Key="Sequence_Tooltip">บันทึกชุดการวางหรือวางรายการที่เลือกตามลำดับ</sys:String>
+  <sys:String x:Key="Sequence_RecordingHint">กำลังบันทึกข้อมูลจากคลิปบอร์ด เสร็จแล้วกด Ctrl+V เพื่อวางตามลำดับ</sys:String>
+  <sys:String x:Key="Sequence_ReadyHint">ชุดการวางพร้อมแล้ว กด Ctrl+V เพื่อวางตามลำดับ</sys:String>
+  <sys:String x:Key="Sequence_Completed">ชุดการวางเสร็จสมบูรณ์</sys:String>
+  <sys:String x:Key="Sequence_Cancelled">ยกเลิกชุดการวางแล้ว</sys:String>
+  <sys:String x:Key="Sequence_Empty">ไม่มีรายการที่บันทึกไว้</sys:String>
+  <sys:String x:Key="Sequence_Unavailable">รายการในชุดการวางไม่มีอยู่ในประวัติแล้ว</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">ไม่สามารถดำเนินชุดการวางต่อได้</sys:String>
 </ResourceDictionary>

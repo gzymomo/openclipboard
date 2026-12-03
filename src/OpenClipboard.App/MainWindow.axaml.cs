@@ -489,7 +489,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not advance paste sequence: {exception.Message}";
+            StatusText.Text = $"{_localization.Get("Sequence_AdvanceFailed")}: {exception.Message}";
         }
         finally
         {

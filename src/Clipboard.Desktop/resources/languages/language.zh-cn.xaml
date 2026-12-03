@@ -75,4 +75,5 @@
   <sys:String x:Key="Sequence_Cancelled">序列已取消</sys:String>
   <sys:String x:Key="Sequence_Empty">没有录制到任何条目。</sys:String>
   <sys:String x:Key="Sequence_Unavailable">序列中的条目已不在历史记录中。</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">无法推进粘贴序列</sys:String>
 </ResourceDictionary>

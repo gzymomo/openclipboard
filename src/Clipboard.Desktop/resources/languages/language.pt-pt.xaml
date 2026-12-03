@@ -64,4 +64,16 @@
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">Média</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">Rápida</sys:String>
   <sys:String x:Key="Settings_Tab_General">Geral</sys:String>
+  <sys:String x:Key="Sequence_StartRecording">Gravar sequência</sys:String>
+  <sys:String x:Key="Sequence_StopRecording">Parar gravação</sys:String>
+  <sys:String x:Key="Sequence_Active">Sequência</sys:String>
+  <sys:String x:Key="Sequence_PasteInOrder">Colar por ordem</sys:String>
+  <sys:String x:Key="Sequence_Tooltip">Gravar uma sequência de colagem ou colar os itens selecionados por ordem</sys:String>
+  <sys:String x:Key="Sequence_RecordingHint">A gravar itens da área de transferência. Termine para os colar com Ctrl+V.</sys:String>
+  <sys:String x:Key="Sequence_ReadyHint">Sequência pronta. Prima Ctrl+V para colar os itens por ordem.</sys:String>
+  <sys:String x:Key="Sequence_Completed">Sequência concluída</sys:String>
+  <sys:String x:Key="Sequence_Cancelled">Sequência cancelada</sys:String>
+  <sys:String x:Key="Sequence_Empty">Não foi gravado nenhum item.</sys:String>
+  <sys:String x:Key="Sequence_Unavailable">O item da sequência já não está no histórico.</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">Não foi possível avançar a sequência</sys:String>
 </ResourceDictionary>

@@ -6,6 +6,30 @@ namespace OpenClipboard.App.Tests;
 public sealed class LocalizationServiceTests
 {
     [Fact]
+    public void SequenceLabelsAreTranslatedInEverySupportedLanguage()
+    {
+        var localization = new LocalizationService("en-US");
+        string[] keys =
+        [
+            "Sequence_StartRecording", "Sequence_StopRecording", "Sequence_Active",
+            "Sequence_PasteInOrder", "Sequence_Tooltip", "Sequence_RecordingHint",
+            "Sequence_ReadyHint", "Sequence_Completed", "Sequence_Cancelled",
+            "Sequence_Empty", "Sequence_Unavailable", "Sequence_AdvanceFailed"
+        ];
+
+        foreach (var language in localization.Languages)
+        {
+            localization.SetLanguage(language.Code);
+            foreach (var key in keys)
+            {
+                var value = localization.Get(key);
+                Assert.False(string.IsNullOrWhiteSpace(value), $"{language.Code}/{key} is empty");
+                Assert.NotEqual(key, value);
+            }
+        }
+    }
+
+    [Fact]
     public void LoadsEverySupportedLanguageAndFallsBackForNewCrossPlatformLabels()
     {
         var localization = new LocalizationService("zh-CN");

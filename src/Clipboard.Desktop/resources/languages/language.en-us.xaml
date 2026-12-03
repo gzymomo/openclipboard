@@ -75,4 +75,5 @@
   <sys:String x:Key="Sequence_Cancelled">Sequence cancelled</sys:String>
   <sys:String x:Key="Sequence_Empty">No items were recorded.</sys:String>
   <sys:String x:Key="Sequence_Unavailable">The sequence item is no longer in history.</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">Could not advance paste sequence</sys:String>
 </ResourceDictionary>

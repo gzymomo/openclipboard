@@ -64,4 +64,16 @@
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">Средне</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">Быстро</sys:String>
   <sys:String x:Key="Settings_Tab_General">Общие</sys:String>
+  <sys:String x:Key="Sequence_StartRecording">Записать последовательность</sys:String>
+  <sys:String x:Key="Sequence_StopRecording">Остановить запись</sys:String>
+  <sys:String x:Key="Sequence_Active">Последовательность</sys:String>
+  <sys:String x:Key="Sequence_PasteInOrder">Вставить по порядку</sys:String>
+  <sys:String x:Key="Sequence_Tooltip">Записать последовательность вставки или вставить выбранные элементы по порядку</sys:String>
+  <sys:String x:Key="Sequence_RecordingHint">Запись элементов буфера обмена. Завершите, чтобы вставить их по порядку через Ctrl+V.</sys:String>
+  <sys:String x:Key="Sequence_ReadyHint">Последовательность готова. Нажмите Ctrl+V, чтобы вставить элементы по порядку.</sys:String>
+  <sys:String x:Key="Sequence_Completed">Последовательность завершена</sys:String>
+  <sys:String x:Key="Sequence_Cancelled">Последовательность отменена</sys:String>
+  <sys:String x:Key="Sequence_Empty">Ни один элемент не был записан.</sys:String>
+  <sys:String x:Key="Sequence_Unavailable">Элемент последовательности больше не находится в истории.</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">Не удалось продолжить последовательность</sys:String>
 </ResourceDictionary>

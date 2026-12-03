@@ -64,4 +64,16 @@
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">Moyen</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">Rapide</sys:String>
   <sys:String x:Key="Settings_Tab_General">Général</sys:String>
+  <sys:String x:Key="Sequence_StartRecording">Enregistrer la séquence</sys:String>
+  <sys:String x:Key="Sequence_StopRecording">Arrêter l'enregistrement</sys:String>
+  <sys:String x:Key="Sequence_Active">Séquence</sys:String>
+  <sys:String x:Key="Sequence_PasteInOrder">Coller dans l'ordre</sys:String>
+  <sys:String x:Key="Sequence_Tooltip">Enregistrer une séquence de collage ou coller les éléments sélectionnés dans l'ordre</sys:String>
+  <sys:String x:Key="Sequence_RecordingHint">Enregistrement des éléments du presse-papiers. Terminez pour les coller avec Ctrl+V.</sys:String>
+  <sys:String x:Key="Sequence_ReadyHint">Séquence prête. Appuyez sur Ctrl+V pour coller les éléments dans l'ordre.</sys:String>
+  <sys:String x:Key="Sequence_Completed">Séquence terminée</sys:String>
+  <sys:String x:Key="Sequence_Cancelled">Séquence annulée</sys:String>
+  <sys:String x:Key="Sequence_Empty">Aucun élément n'a été enregistré.</sys:String>
+  <sys:String x:Key="Sequence_Unavailable">L'élément de la séquence n'est plus dans l'historique.</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">Impossible d'avancer dans la séquence</sys:String>
 </ResourceDictionary>

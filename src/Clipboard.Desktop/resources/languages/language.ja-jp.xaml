@@ -64,4 +64,16 @@
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">普通</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">速い</sys:String>
   <sys:String x:Key="Settings_Tab_General">一般</sys:String>
+  <sys:String x:Key="Sequence_StartRecording">シーケンスを記録</sys:String>
+  <sys:String x:Key="Sequence_StopRecording">記録を停止</sys:String>
+  <sys:String x:Key="Sequence_Active">シーケンス</sys:String>
+  <sys:String x:Key="Sequence_PasteInOrder">順番に貼り付け</sys:String>
+  <sys:String x:Key="Sequence_Tooltip">貼り付けシーケンスを記録するか、選択した項目を順番に貼り付けます</sys:String>
+  <sys:String x:Key="Sequence_RecordingHint">クリップボードの項目を記録中です。終了すると Ctrl+V で順番に貼り付けできます。</sys:String>
+  <sys:String x:Key="Sequence_ReadyHint">シーケンスの準備ができました。Ctrl+V で順番に貼り付けてください。</sys:String>
+  <sys:String x:Key="Sequence_Completed">シーケンス完了</sys:String>
+  <sys:String x:Key="Sequence_Cancelled">シーケンスをキャンセルしました</sys:String>
+  <sys:String x:Key="Sequence_Empty">項目が記録されませんでした。</sys:String>
+  <sys:String x:Key="Sequence_Unavailable">シーケンスの項目が履歴にありません。</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">シーケンスを進められませんでした</sys:String>
 </ResourceDictionary>

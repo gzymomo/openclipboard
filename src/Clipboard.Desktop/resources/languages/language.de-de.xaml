@@ -64,4 +64,16 @@
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">Mittel</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">Schnell</sys:String>
   <sys:String x:Key="Settings_Tab_General">Allgemein</sys:String>
+  <sys:String x:Key="Sequence_StartRecording">Sequenz aufzeichnen</sys:String>
+  <sys:String x:Key="Sequence_StopRecording">Aufzeichnung beenden</sys:String>
+  <sys:String x:Key="Sequence_Active">Sequenz</sys:String>
+  <sys:String x:Key="Sequence_PasteInOrder">In Reihenfolge einfügen</sys:String>
+  <sys:String x:Key="Sequence_Tooltip">Eine Einfüge-Sequenz aufzeichnen oder ausgewählte Einträge in Reihenfolge einfügen</sys:String>
+  <sys:String x:Key="Sequence_RecordingHint">Zwischenablage-Einträge werden aufgezeichnet. Beenden Sie die Aufzeichnung und fügen Sie sie mit Strg+V ein.</sys:String>
+  <sys:String x:Key="Sequence_ReadyHint">Sequenz bereit. Drücken Sie Strg+V, um die Einträge in Reihenfolge einzufügen.</sys:String>
+  <sys:String x:Key="Sequence_Completed">Sequenz abgeschlossen</sys:String>
+  <sys:String x:Key="Sequence_Cancelled">Sequenz abgebrochen</sys:String>
+  <sys:String x:Key="Sequence_Empty">Es wurden keine Einträge aufgezeichnet.</sys:String>
+  <sys:String x:Key="Sequence_Unavailable">Der Sequenz-Eintrag ist nicht mehr im Verlauf.</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">Sequenz konnte nicht fortgesetzt werden</sys:String>
 </ResourceDictionary>

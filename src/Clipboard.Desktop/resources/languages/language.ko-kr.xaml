@@ -64,4 +64,16 @@
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">보통</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">빠름</sys:String>
   <sys:String x:Key="Settings_Tab_General">일반</sys:String>
+  <sys:String x:Key="Sequence_StartRecording">시퀀스 기록</sys:String>
+  <sys:String x:Key="Sequence_StopRecording">기록 중지</sys:String>
+  <sys:String x:Key="Sequence_Active">시퀀스</sys:String>
+  <sys:String x:Key="Sequence_PasteInOrder">순서대로 붙여넣기</sys:String>
+  <sys:String x:Key="Sequence_Tooltip">붙여넣기 시퀀스를 기록하거나 선택한 항목을 순서대로 붙여넣습니다</sys:String>
+  <sys:String x:Key="Sequence_RecordingHint">클립보드 항목을 기록 중입니다. 종료하면 Ctrl+V로 순서대로 붙여넣습니다.</sys:String>
+  <sys:String x:Key="Sequence_ReadyHint">시퀀스가 준비되었습니다. Ctrl+V를 눌러 순서대로 붙여넣으세요.</sys:String>
+  <sys:String x:Key="Sequence_Completed">시퀀스 완료</sys:String>
+  <sys:String x:Key="Sequence_Cancelled">시퀀스 취소됨</sys:String>
+  <sys:String x:Key="Sequence_Empty">기록된 항목이 없습니다.</sys:String>
+  <sys:String x:Key="Sequence_Unavailable">시퀀스 항목이 기록에서 제거되었습니다.</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">시퀀스를 진행할 수 없습니다</sys:String>
 </ResourceDictionary>

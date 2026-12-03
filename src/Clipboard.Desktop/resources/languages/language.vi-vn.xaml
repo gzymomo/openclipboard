@@ -64,4 +64,16 @@
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_Medium">Vừa</sys:String>
   <sys:String x:Key="SettingWindow_General_ScrollWheelSpeed_High">Nhanh</sys:String>
   <sys:String x:Key="Settings_Tab_General">Chung</sys:String>
+  <sys:String x:Key="Sequence_StartRecording">Ghi chuỗi dán</sys:String>
+  <sys:String x:Key="Sequence_StopRecording">Dừng ghi</sys:String>
+  <sys:String x:Key="Sequence_Active">Chuỗi dán</sys:String>
+  <sys:String x:Key="Sequence_PasteInOrder">Dán theo thứ tự</sys:String>
+  <sys:String x:Key="Sequence_Tooltip">Ghi một chuỗi dán hoặc dán các mục đã chọn theo thứ tự</sys:String>
+  <sys:String x:Key="Sequence_RecordingHint">Đang ghi các mục từ bảng nhớ tạm. Kết thúc để dán theo thứ tự bằng Ctrl+V.</sys:String>
+  <sys:String x:Key="Sequence_ReadyHint">Chuỗi đã sẵn sàng. Nhấn Ctrl+V để dán các mục theo thứ tự.</sys:String>
+  <sys:String x:Key="Sequence_Completed">Chuỗi đã hoàn tất</sys:String>
+  <sys:String x:Key="Sequence_Cancelled">Chuỗi đã bị hủy</sys:String>
+  <sys:String x:Key="Sequence_Empty">Không có mục nào được ghi.</sys:String>
+  <sys:String x:Key="Sequence_Unavailable">Mục trong chuỗi không còn trong lịch sử.</sys:String>
+  <sys:String x:Key="Sequence_AdvanceFailed">Không thể tiếp tục chuỗi</sys:String>
 </ResourceDictionary>
