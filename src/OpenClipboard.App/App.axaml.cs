@@ -58,7 +58,9 @@ public partial class App : Application
 
             Program.StartActivationListener(() => Avalonia.Threading.Dispatcher.UIThread.Post(window.ShowFromTray));
 
-            using var iconStream = AssetLoader.Open(new Uri("avares://OpenClipboard.App/Assets/logo.png"));
+            // Tray icons need a small source; scaling the 128px window icon down
+            // makes it blurry on standard-density menu bars.
+            using var iconStream = AssetLoader.Open(new Uri("avares://OpenClipboard.App/Assets/Icons/logo-32.png"));
             var icon = new TrayIcon
             {
                 Icon = new WindowIcon(iconStream),

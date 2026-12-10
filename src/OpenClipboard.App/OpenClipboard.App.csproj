@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\logo.png" Link="Assets\logo.png" />
+    <AvaloniaResource Include="Assets\Icons\*.png" Link="Assets\Icons\%(Filename)%(Extension)" />
     <AvaloniaResource Include="Assets\file.png" Link="Assets\file.png" />
     <Content Include="..\Clipboard.Desktop\resources\languages\language.*.xaml" Link="Languages\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="Markdown.Avalonia" Version="12.0.2" />
