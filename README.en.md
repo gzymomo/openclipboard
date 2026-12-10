@@ -129,7 +129,7 @@ installer/macos/package.sh \
 - The Linux `.deb` installs every size into `usr/share/icons/hicolor/`
 - Windows uses the existing multi-resolution `Assets/app.ico`
 
-> The 256 / 512 / 1024 files are currently upscaled from the 128px source. Replace the corresponding files if you have a higher-resolution original; no packaging changes are needed.
+> Every size is rendered natively at its target resolution with CoreGraphics by `tools/render-icons.swift`; no image is scaled. Run `swift tools/render-icons.swift` to regenerate the whole set (including the 128px `logo.png`).
 
 ### Windows classic edition (WPF)
 

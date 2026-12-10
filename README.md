@@ -128,7 +128,7 @@ installer/macos/package.sh \
 - Linux `.deb` 会把各尺寸安装到 `usr/share/icons/hicolor/`，由桌面环境按场景挑选
 - Windows 使用已有的多分辨率 `Assets/app.ico`
 
-> 目前 256 / 512 / 1024 是从 128px 原图放大的，若有更高清的设计稿，直接替换对应文件即可，打包脚本无需改动。
+> 所有尺寸都由 `tools/render-icons.swift` 用 CoreGraphics 在目标分辨率原生绘制，不存在缩放模糊。运行 `swift tools/render-icons.swift` 可重新生成整套图标（含 128px 的 `logo.png`）。
 
 ### Windows 经典版（WPF）
 
