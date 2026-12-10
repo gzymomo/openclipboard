@@ -13,7 +13,7 @@ import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
 
-let sizes = [16, 32, 48, 64, 128, 256, 512, 1024]
+let sizes = [16, 24, 32, 48, 64, 128, 256, 512, 1024]
 
 func color(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, _ alpha: CGFloat = 1) -> CGColor {
     CGColor(colorSpace: CGColorSpaceCreateDeviceRGB(),

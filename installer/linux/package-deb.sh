@@ -77,7 +77,7 @@ DESKTOP
 # dock, launcher, file manager and app switcher instead of scaling one image.
 ICON_DIR_ROOT="$ROOT/src/OpenClipboard.App/Assets/Icons"
 installed=0
-for size in 16 32 48 64 128 256 512; do
+for size in 16 24 32 48 64 128 256 512; do
   target="$PKG_ROOT/usr/share/icons/hicolor/${size}x${size}/apps"
   mkdir -p "$target"
   source="$ICON_DIR_ROOT/logo-$size.png"

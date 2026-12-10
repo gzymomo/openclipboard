@@ -122,14 +122,19 @@ installer/macos/package.sh \
 
 ### Icon sizes
 
-`src/OpenClipboard.App/Assets/Icons/` contains PNGs at 16 / 32 / 48 / 64 / 128 / 256 / 512 / 1024 px:
+`src/OpenClipboard.App/Assets/Icons/` contains PNGs at 16 / 24 / 32 / 48 / 64 / 128 / 256 / 512 / 1024 px:
 
 - The tray icon uses 32px; window icons still use `logo.png` (128px)
 - The macOS `.icns` is built from this set instead of upscaling a single 128px image
 - The Linux `.deb` installs every size into `usr/share/icons/hicolor/`
-- Windows uses the existing multi-resolution `Assets/app.ico`
+- Windows uses `Assets/app.ico` with seven native sizes: 16 / 24 / 32 / 48 / 64 / 128 / 256
 
-> Every size is rendered natively at its target resolution with CoreGraphics by `tools/render-icons.swift`; no image is scaled. Run `swift tools/render-icons.swift` to regenerate the whole set (including the 128px `logo.png`).
+> Every size is rendered natively at its target resolution with CoreGraphics by `tools/render-icons.swift`; no image is scaled. `app.ico` is assembled from those PNGs by `tools/make-ico.py`:
+>
+> ```sh
+> swift tools/render-icons.swift
+> python3 tools/make-ico.py
+> ```
 
 ### Windows classic edition (WPF)
 
