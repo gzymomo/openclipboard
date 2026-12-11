@@ -120,6 +120,22 @@ installer/macos/package.sh \
 >
 > Renaming the apphost is safe because the host still resolves `OpenClipboard.App.dll` internally. However, macOS treats executables ending in `.App` as application bundles, and Gatekeeper may terminate the process.
 
+### Icon sizes
+
+`src/OpenClipboard.App/Assets/Icons/` contains PNGs at 16 / 24 / 32 / 48 / 64 / 128 / 256 / 512 / 1024 px:
+
+- The tray icon uses 32px; window icons still use `logo.png` (128px)
+- The macOS `.icns` is built from this set instead of upscaling a single 128px image
+- The Linux `.deb` installs every size into `usr/share/icons/hicolor/`
+- Windows uses `Assets/app.ico` with seven native sizes: 16 / 24 / 32 / 48 / 64 / 128 / 256
+
+> Every size is rendered natively at its target resolution with CoreGraphics by `tools/render-icons.swift`; no image is scaled. The 16/24px variants use a simplified, pixel-aligned design without the gradient and with fewer lines so menu-bar icons stay sharp. `app.ico` is assembled from those PNGs by `tools/make-ico.py`:
+>
+> ```sh
+> swift tools/render-icons.swift
+> python3 tools/make-ico.py
+> ```
+
 ### Windows classic edition (WPF)
 
 ```powershell

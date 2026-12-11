@@ -48,10 +48,9 @@ DEBIAN_DIR="$PKG_ROOT/DEBIAN"
 APP_DIR="$PKG_ROOT$INSTALL_DIR"
 BIN_DIR="$PKG_ROOT/usr/bin"
 DESKTOP_DIR="$PKG_ROOT/usr/share/applications"
-ICON_DIR="$PKG_ROOT/usr/share/icons/hicolor/256x256/apps"
 UDEV_DIR="$PKG_ROOT/etc/udev/rules.d"
 
-mkdir -p "$DEBIAN_DIR" "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR" "$UDEV_DIR"
+mkdir -p "$DEBIAN_DIR" "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$UDEV_DIR"
 
 cp -R "$PUBLISH_DIR"/. "$APP_DIR/"
 chmod +x "$APP_DIR/OpenClipboard.App"
@@ -74,9 +73,23 @@ Categories=Utility;
 StartupWMClass=OpenClipboard.App
 DESKTOP
 
-if [[ -f "$ICON_SOURCE" ]]; then
-  cp "$ICON_SOURCE" "$ICON_DIR/$APP_ID.png"
-else
+# Install a full hicolor icon set so desktops can pick the right size for the
+# dock, launcher, file manager and app switcher instead of scaling one image.
+ICON_DIR_ROOT="$ROOT/src/OpenClipboard.App/Assets/Icons"
+installed=0
+for size in 16 24 32 48 64 128 256 512; do
+  target="$PKG_ROOT/usr/share/icons/hicolor/${size}x${size}/apps"
+  mkdir -p "$target"
+  source="$ICON_DIR_ROOT/logo-$size.png"
+  if [[ ! -f "$source" ]]; then
+    source="$ICON_SOURCE"
+  fi
+  if [[ -f "$source" ]]; then
+    cp "$source" "$target/$APP_ID.png"
+    installed=1
+  fi
+done
+if [[ "$installed" -eq 0 ]]; then
   echo "Icon source not found, shipping without icon: $ICON_SOURCE" >&2
 fi
 

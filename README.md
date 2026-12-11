@@ -119,6 +119,22 @@ installer/macos/package.sh \
 >
 > apphost 改名是安全的：宿主内部仍然查找 `OpenClipboard.App.dll`；但 macOS 会把以 `.App` 结尾的可执行文件当成应用包，Gatekeeper 会直接结束进程。
 
+### 图标尺寸
+
+`src/OpenClipboard.App/Assets/Icons/` 提供 16 / 24 / 32 / 48 / 64 / 128 / 256 / 512 / 1024 九种 PNG：
+
+- 托盘菜单使用 32px，窗口图标仍使用 `logo.png`（128px）
+- macOS 的 `.icns` 由这套尺寸生成，不再把 128px 图放大到 1024
+- Linux `.deb` 会把各尺寸安装到 `usr/share/icons/hicolor/`，由桌面环境按场景挑选
+- Windows 的 `Assets/app.ico` 包含 16 / 24 / 32 / 48 / 64 / 128 / 256 七个原生尺寸
+
+> 所有尺寸都由 `tools/render-icons.swift` 用 CoreGraphics 在目标分辨率原生绘制，不存在缩放模糊。16/24px 使用为菜单栏单独简化的图形（像素对齐、去掉渐变、减少细线），避免细节挤压发糊。`app.ico` 由 `tools/make-ico.py` 从这套 PNG 组装：
+>
+> ```sh
+> swift tools/render-icons.swift
+> python3 tools/make-ico.py
+> ```
+
 ### Windows 经典版（WPF）
 
 ```powershell

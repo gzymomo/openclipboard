@@ -73,10 +73,14 @@ internal sealed class MacSourceProvider : ISourceAppProvider
     private static (int pid, string name)? GetFrontmostProcess()
     {
         // Returns: pid|||name
-        var script = "tell application \"System Events\" to set p to first application process whose frontmost is true\n" +
+        // A one-line "tell ... to" only scopes that single line; the following
+        // statements must be inside an explicit tell/end tell block.
+        var script = "tell application \"System Events\"\n" +
+                     "set p to first application process whose frontmost is true\n" +
                      "set pidValue to unix id of p\n" +
                      "set nameValue to name of p\n" +
-                     "return (pidValue as string) & \"|||\" & nameValue";
+                     "return (pidValue as string) & \"|||\" & nameValue\n" +
+                     "end tell";
         var output = RunProcess("/usr/bin/osascript", 1200, "-e", script);
         if (string.IsNullOrWhiteSpace(output))
         {
@@ -104,25 +108,7 @@ internal sealed class MacSourceProvider : ISourceAppProvider
             return NormalizeScalar(output);
         }
 
-        var s = output.Trim();
-        var idx = s.IndexOf('"');
-        if (idx >= 0)
-        {
-            var end = s.LastIndexOf('"');
-            if (end > idx)
-            {
-                return NormalizeScalar(s.Substring(idx + 1, end - idx - 1));
-            }
-        }
-
-        // Try parsing key=value without quotes
-        var eq = s.IndexOf('=');
-        if (eq >= 0 && eq + 1 < s.Length)
-        {
-            return NormalizeScalar(s[(eq + 1)..]);
-        }
-
-        return NormalizeScalar(s);
+        return ParseLsAppInfoValue(output);
     }
 
     private static string? GetBundlePath(int pid)
@@ -130,19 +116,10 @@ internal sealed class MacSourceProvider : ISourceAppProvider
         var output = RunProcess("/usr/bin/lsappinfo", 1200, "info", "-only", "bundlepath", pid.ToString());
         if (!string.IsNullOrWhiteSpace(output))
         {
-            var s = output.Trim();
-            var idx = s.IndexOf('"');
-            if (idx >= 0)
+            var path = ParseLsAppInfoValue(output);
+            if (!string.IsNullOrWhiteSpace(path))
             {
-                var end = s.LastIndexOf('"');
-                if (end > idx)
-                {
-                    var path = NormalizeScalar(s.Substring(idx + 1, end - idx - 1));
-                    if (!string.IsNullOrWhiteSpace(path))
-                    {
-                        return path;
-                    }
-                }
+                return path;
             }
         }
 
@@ -277,6 +254,40 @@ internal sealed class MacSourceProvider : ISourceAppProvider
         }
 
         return false;
+    }
+
+    private static string? ParseLsAppInfoValue(string? output)
+    {
+        var s = NormalizeScalar(output);
+        if (string.IsNullOrWhiteSpace(s))
+        {
+            return null;
+        }
+
+        // Recent macOS prints "CFBundleIdentifier"="com.apple.Safari";
+        // older versions print bundleid="com.apple.Safari" or just "value".
+        var lastEquals = s.LastIndexOf('=');
+        if (lastEquals >= 0 && lastEquals < s.Length - 1)
+        {
+            var value = NormalizeScalar(s[(lastEquals + 1)..]);
+            if (!string.IsNullOrWhiteSpace(value) && !value.Contains('=', StringComparison.Ordinal))
+            {
+                return value;
+            }
+        }
+
+        var firstQuote = s.IndexOf('"');
+        var lastQuote = s.LastIndexOf('"');
+        if (firstQuote >= 0 && lastQuote > firstQuote)
+        {
+            var value = s[(firstQuote + 1)..lastQuote];
+            if (!value.Contains('=', StringComparison.Ordinal))
+            {
+                return NormalizeScalar(value);
+            }
+        }
+
+        return s.Contains('=', StringComparison.Ordinal) ? null : s;
     }
 
     private static string? NormalizeScalar(string? value)

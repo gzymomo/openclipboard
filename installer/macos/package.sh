@@ -45,7 +45,24 @@ fi
 sed "s/__APP_VERSION__/$VERSION/g" "$ROOT/installer/macos/Info.plist" > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
-if [[ -f "$ICON_SOURCE" ]]; then
+ICON_DIR="$ROOT/src/OpenClipboard.App/Assets/Icons"
+if [[ -d "$ICON_DIR" ]]; then
+  # Use the checked-in size set so every iconset entry is generated from the
+  # closest source size instead of upscaling a single 128px image ten times.
+  ICONSET="$WORK_DIR/$APP_NAME.iconset"
+  mkdir -p "$ICONSET"
+  cp "$ICON_DIR/logo-16.png" "$ICONSET/icon_16x16.png"
+  cp "$ICON_DIR/logo-32.png" "$ICONSET/icon_16x16@2x.png"
+  cp "$ICON_DIR/logo-32.png" "$ICONSET/icon_32x32.png"
+  cp "$ICON_DIR/logo-64.png" "$ICONSET/icon_32x32@2x.png"
+  cp "$ICON_DIR/logo-128.png" "$ICONSET/icon_128x128.png"
+  cp "$ICON_DIR/logo-256.png" "$ICONSET/icon_128x128@2x.png"
+  cp "$ICON_DIR/logo-256.png" "$ICONSET/icon_256x256.png"
+  cp "$ICON_DIR/logo-512.png" "$ICONSET/icon_256x256@2x.png"
+  cp "$ICON_DIR/logo-512.png" "$ICONSET/icon_512x512.png"
+  cp "$ICON_DIR/logo-1024.png" "$ICONSET/icon_512x512@2x.png"
+  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/$APP_NAME.icns"
+elif [[ -f "$ICON_SOURCE" ]]; then
   ICONSET="$WORK_DIR/$APP_NAME.iconset"
   mkdir -p "$ICONSET"
   for size in 16 32 128 256 512; do
