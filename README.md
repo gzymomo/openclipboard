@@ -128,7 +128,7 @@ installer/macos/package.sh \
 - Linux `.deb` 会把各尺寸安装到 `usr/share/icons/hicolor/`，由桌面环境按场景挑选
 - Windows 的 `Assets/app.ico` 包含 16 / 24 / 32 / 48 / 64 / 128 / 256 七个原生尺寸
 
-> 所有尺寸都由 `tools/render-icons.swift` 用 CoreGraphics 在目标分辨率原生绘制，不存在缩放模糊。`app.ico` 由 `tools/make-ico.py` 从这套 PNG 组装：
+> 所有尺寸都由 `tools/render-icons.swift` 用 CoreGraphics 在目标分辨率原生绘制，不存在缩放模糊。16/24px 使用为菜单栏单独简化的图形（像素对齐、去掉渐变、减少细线），避免细节挤压发糊。`app.ico` 由 `tools/make-ico.py` 从这套 PNG 组装：
 >
 > ```sh
 > swift tools/render-icons.swift

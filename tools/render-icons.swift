@@ -45,50 +45,121 @@ func render(size: Int, to url: URL) {
     context.translateBy(x: 0, y: 128)
     context.scaleBy(x: 1, y: -1)
 
-    let background = CGPath(roundedRect: CGRect(x: 6, y: 6, width: 116, height: 116),
-                            cornerWidth: 28, cornerHeight: 28, transform: nil)
-    context.saveGState()
-    context.addPath(background)
-    context.clip()
+    // At menu-bar sizes a fractional pixel edge makes the icon look blurred.
+    // Snap edges to the target pixel grid and use a solid fill instead of a
+    // gradient, which also turns muddy when compressed into a few pixels.
+    let snapToPixels = size <= 48
+    let unit = 128 / CGFloat(size)
+    func snapped(_ value: CGFloat) -> CGFloat {
+        snapToPixels ? round(value / unit) * unit : value
+    }
+    func rect(_ left: CGFloat, _ top: CGFloat, _ right: CGFloat, _ bottom: CGFloat) -> CGRect {
+        let x = snapped(left)
+        let y = snapped(top)
+        return CGRect(x: x, y: y, width: snapped(right) - x, height: snapped(bottom) - y)
+    }
+    func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        CGPoint(x: snapped(x), y: snapped(y))
+    }
+
+    let useGradient = size > 48
+    let solidBlue = color(34, 90, 228)
     let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
                               colors: [backgroundTop, backgroundBottom] as CFArray,
                               locations: [0, 1])!
-    context.drawLinearGradient(gradient,
-                               start: CGPoint(x: 0, y: 0),
-                               end: CGPoint(x: 0, y: 128),
-                               options: [])
-    context.restoreGState()
 
-    // White board with a shallow rounded notch at the top center.
-    let board = CGPath(roundedRect: CGRect(x: 37, y: 34, width: 55, height: 61),
-                       cornerWidth: 7, cornerHeight: 7, transform: nil)
+    func fillBlue(_ path: CGPath) {
+        if useGradient {
+            context.saveGState()
+            context.addPath(path)
+            context.clip()
+            context.drawLinearGradient(gradient,
+                                       start: CGPoint(x: 0, y: 0),
+                                       end: CGPoint(x: 0, y: 128),
+                                       options: [])
+            context.restoreGState()
+        } else {
+            context.setFillColor(solidBlue)
+            context.addPath(path)
+            context.fillPath()
+        }
+    }
+
+    // Below 32px the detailed design cannot stay legible: its three 6-unit
+    // lines collapse into less than a pixel each. Use simplified geometry
+    // authored directly in pixels for the menu-bar sizes instead.
+    func px(_ value: CGFloat) -> CGFloat { value * unit }
+
+    let backgroundFrame: CGRect
+    let boardFrame: CGRect
+    let backgroundRadius: CGFloat
+    let boardRadius: CGFloat
+    let barRadius: CGFloat
+    var barFrames: [CGRect] = []
+    var notchPath: CGPath?
+
+    if size == 16 {
+        backgroundFrame = CGRect(x: px(1), y: px(1), width: px(14), height: px(14))
+        backgroundRadius = px(3)
+        boardFrame = CGRect(x: px(5), y: px(4), width: px(6), height: px(8))
+        boardRadius = px(1)
+        barRadius = 0
+        barFrames = [
+            CGRect(x: px(6), y: px(6), width: px(4), height: px(1)),
+            CGRect(x: px(6), y: px(9), width: px(4), height: px(1)),
+        ]
+    } else if size == 24 {
+        backgroundFrame = CGRect(x: px(2), y: px(2), width: px(20), height: px(20))
+        backgroundRadius = px(5)
+        boardFrame = CGRect(x: px(7), y: px(6), width: px(10), height: px(13))
+        boardRadius = px(2)
+        barRadius = px(1)
+        barFrames = [CGFloat(10), 13, 16].map {
+            CGRect(x: px(9), y: px($0), width: px(6), height: px(1))
+        }
+        let notch = CGMutablePath()
+        notch.move(to: CGPoint(x: px(10), y: px(5)))
+        notch.addLine(to: CGPoint(x: px(14), y: px(5)))
+        notch.addLine(to: CGPoint(x: px(14), y: px(7)))
+        notch.addLine(to: CGPoint(x: px(13), y: px(8)))
+        notch.addLine(to: CGPoint(x: px(11), y: px(8)))
+        notch.addLine(to: CGPoint(x: px(10), y: px(7)))
+        notch.closeSubpath()
+        notchPath = notch
+    } else {
+        backgroundFrame = rect(6, 6, 122, 122)
+        backgroundRadius = snapped(28)
+        boardFrame = rect(37, 34, 91, 94)
+        boardRadius = snapped(7)
+        barRadius = snapped(2.5)
+        barFrames = [CGFloat(54), 68, 82].map { rect(47, $0, 81, $0 + 6) }
+        let notch = CGMutablePath()
+        notch.move(to: point(52, 33))
+        notch.addLine(to: point(77, 33))
+        notch.addLine(to: point(77, 36))
+        notch.addQuadCurve(to: point(74, 39), control: point(77, 39))
+        notch.addLine(to: point(55, 39))
+        notch.addQuadCurve(to: point(52, 36), control: point(52, 39))
+        notch.closeSubpath()
+        notchPath = notch
+    }
+
+    fillBlue(CGPath(roundedRect: backgroundFrame,
+                    cornerWidth: backgroundRadius, cornerHeight: backgroundRadius, transform: nil))
+
     context.setFillColor(white)
-    context.addPath(board)
+    context.addPath(CGPath(roundedRect: boardFrame,
+                           cornerWidth: boardRadius, cornerHeight: boardRadius, transform: nil))
     context.fillPath()
 
-    let notch = CGMutablePath()
-    notch.move(to: CGPoint(x: 52, y: 33))
-    notch.addLine(to: CGPoint(x: 77, y: 33))
-    notch.addLine(to: CGPoint(x: 77, y: 36))
-    notch.addQuadCurve(to: CGPoint(x: 74, y: 39), control: CGPoint(x: 77, y: 39))
-    notch.addLine(to: CGPoint(x: 55, y: 39))
-    notch.addQuadCurve(to: CGPoint(x: 52, y: 36), control: CGPoint(x: 52, y: 39))
-    notch.closeSubpath()
-    context.saveGState()
-    context.addPath(notch)
-    context.clip()
-    context.drawLinearGradient(gradient,
-                               start: CGPoint(x: 0, y: 0),
-                               end: CGPoint(x: 0, y: 128),
-                               options: [])
-    context.restoreGState()
+    if let notchPath = notchPath {
+        fillBlue(notchPath)
+    }
 
-    // Three blue list lines.
     context.setFillColor(barBlue)
-    for y in [54, 68, 82] {
-        let bar = CGPath(roundedRect: CGRect(x: 47, y: y, width: 35, height: 6),
-                         cornerWidth: 2.5, cornerHeight: 2.5, transform: nil)
-        context.addPath(bar)
+    for frame in barFrames {
+        context.addPath(CGPath(roundedRect: frame,
+                               cornerWidth: barRadius, cornerHeight: barRadius, transform: nil))
         context.fillPath()
     }
 

@@ -129,7 +129,7 @@ installer/macos/package.sh \
 - The Linux `.deb` installs every size into `usr/share/icons/hicolor/`
 - Windows uses `Assets/app.ico` with seven native sizes: 16 / 24 / 32 / 48 / 64 / 128 / 256
 
-> Every size is rendered natively at its target resolution with CoreGraphics by `tools/render-icons.swift`; no image is scaled. `app.ico` is assembled from those PNGs by `tools/make-ico.py`:
+> Every size is rendered natively at its target resolution with CoreGraphics by `tools/render-icons.swift`; no image is scaled. The 16/24px variants use a simplified, pixel-aligned design without the gradient and with fewer lines so menu-bar icons stay sharp. `app.ico` is assembled from those PNGs by `tools/make-ico.py`:
 >
 > ```sh
 > swift tools/render-icons.swift
